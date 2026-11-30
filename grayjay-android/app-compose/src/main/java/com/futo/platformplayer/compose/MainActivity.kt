@@ -209,7 +209,11 @@ class MainActivity : FragmentActivity() {
                 pendingDatabaseImportUri = null
             }
             LaunchedEffect(pendingExternalContentUrl) {
-                pendingExternalContentUrl?.let(viewModel::openExternalUrl)
+                pendingExternalContentUrl?.let { url ->
+                    val owner = intent.getStringExtra(com.futo.platformplayer.compose.background.LiveReminders.PROFILE_EXTRA)
+                    intent.removeExtra(com.futo.platformplayer.compose.background.LiveReminders.PROFILE_EXTRA)
+                    if (owner != null) viewModel.openLiveNotification(owner, url) else viewModel.openExternalUrl(url)
+                }
                 pendingExternalContentUrl = null
             }
             LaunchedEffect(pendingPcPairingUrl) {
@@ -312,6 +316,7 @@ class MainActivity : FragmentActivity() {
                     onLoadChannel = viewModel::loadChannel
                     onChannelTabSelected = viewModel::selectChannelTab
                     onHomeFeedSelected = viewModel::selectHomeFeed
+                    onYoutubeChartCategorySelected = viewModel::selectYoutubeChartCategory
                     onHomeBrowseTabSelected = viewModel::selectHomeBrowseTab
                     onHomeBrowseOptionSelected = viewModel::selectHomeBrowseOption
                     onRefreshHome = viewModel::refreshHome

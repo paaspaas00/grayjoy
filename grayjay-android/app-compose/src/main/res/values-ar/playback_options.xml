@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">علامات الرئيسية وصفحة البدء</string>
+    <string name="home_tab_order_description">أعد ترتيب علامات التبويب. تُفتح الأولى عند بدء التطبيق. يحتفظ Spotify بصفحته الموسيقية الرئيسية.</string>
+    <string name="move_up">نقل إلى الأعلى</string>
+    <string name="move_down">نقل إلى الأسفل</string>
+    <string name="pinch_zoom">التكبير بإصبعين في ملء الشاشة</string>
+    <string name="pinch_zoom_description">كبّر الفيديو وحرّكه بإصبعين (حتى 3×). يتبع التكبير أصابعك ويُعاد ضبطه عند مغادرة ملء الشاشة أو تغيير الفيديو.</string>
+    <string name="mobile_quality">جودة الفيديو عبر بيانات الهاتف</string>
+    <string name="mobile_quality_same">مثل الجودة المعتادة</string>
+    <string name="live_reminders">تذكيرات البث المباشر</string>
+    <string name="live_reminders_description">نبّهني قبل البث المجدول الذي يظهر في خلاصاتي أو صفحات القنوات. قد يؤخر توفير البطارية الإشعارات.</string>
+    <string name="live_reminder_advance">التنبيه قبل البث</string>
+    <string name="live_reminder_minutes">قبل %1$d دقيقة</string>
+    <string name="live_reminder_notification">سيبدأ البث المباشر قريبًا</string>
+    <string name="live_countdown">يبدأ خلال %1$s</string>
+    <string name="live_waiting">في انتظار بدء البث…</string>
+    <string name="live_open">فتح البث المباشر</string>
+    <string name="share_from_timestamp">البدء من %1$s</string>
+</resources>

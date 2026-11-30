@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">Música</string>
+    <string name="chart_gaming">Videojuegos</string>
+    <string name="chart_trailers">Tráilers</string>
+    <string name="chart_podcasts">Pódcasts</string>
+    <string name="chart_region">País: %1$s</string>
+    <string name="chart_empty">Esta clasificación no está disponible en este momento. Prueba otra categoría.</string>
+</resources>

@@ -14,6 +14,10 @@ internal fun settingsTextMatches(text: String, query: String): Boolean {
 }
 
 internal val settingsSearchResources = mapOf(
+    "home-tab-order" to listOf(R.string.home_tab_order, R.string.home_tab_order_description),
+    "live-reminders" to listOf(R.string.live_reminders, R.string.live_reminders_description, R.string.live_reminder_advance),
+    "pinch-zoom" to listOf(R.string.pinch_zoom, R.string.pinch_zoom_description),
+    "mobile-quality" to listOf(R.string.mobile_quality, R.string.mobile_quality_same),
     "left-handed-mode" to listOf(R.string.left_handed_mode, R.string.left_handed_description),
     "song-recognition" to listOf(R.string.recognize_song, R.string.recognition_description),
     "one-handed-player" to listOf(R.string.settings_playback, R.string.one_handed_player, R.string.one_handed_player_description),

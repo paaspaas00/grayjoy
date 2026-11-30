@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">Onglets Accueil et page de démarrage</string>
+    <string name="home_tab_order_description">Réorganisez les onglets. Le premier s’ouvre au démarrage. Spotify conserve son accueil musical.</string>
+    <string name="move_up">Monter</string>
+    <string name="move_down">Descendre</string>
+    <string name="pinch_zoom">Zoom à deux doigts en plein écran</string>
+    <string name="pinch_zoom_description">Agrandissez et déplacez la vidéo à deux doigts (jusqu’à 3×). Le zoom suit vos doigts et se réinitialise en quittant le plein écran ou en changeant de vidéo.</string>
+    <string name="mobile_quality">Qualité vidéo sur données mobiles</string>
+    <string name="mobile_quality_same">Identique à la qualité habituelle</string>
+    <string name="live_reminders">Rappels des directs</string>
+    <string name="live_reminders_description">M’avertir avant les directs programmés trouvés dans mes flux ou les pages des chaînes. L’économie de batterie peut retarder les notifications.</string>
+    <string name="live_reminder_advance">Prévenir avant le direct</string>
+    <string name="live_reminder_minutes">%1$d minutes avant</string>
+    <string name="live_reminder_notification">Le direct va bientôt commencer</string>
+    <string name="live_countdown">Commence dans %1$s</string>
+    <string name="live_waiting">En attente du début du direct…</string>
+    <string name="live_open">Ouvrir le direct</string>
+    <string name="share_from_timestamp">Commencer à %1$s</string>
+</resources>

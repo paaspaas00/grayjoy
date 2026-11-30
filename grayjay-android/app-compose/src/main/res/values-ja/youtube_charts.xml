@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">音楽</string>
+    <string name="chart_gaming">ゲーム</string>
+    <string name="chart_trailers">予告編</string>
+    <string name="chart_podcasts">ポッドキャスト</string>
+    <string name="chart_region">国: %1$s</string>
+    <string name="chart_empty">現在、このランキングを利用できません。別のカテゴリをお試しください。</string>
+</resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">홈 탭과 시작 페이지</string>
+    <string name="home_tab_order_description">탭 순서를 바꾸세요. 앱을 시작하면 첫 번째 탭이 열립니다. Spotify는 음악 홈을 유지합니다.</string>
+    <string name="move_up">위로 이동</string>
+    <string name="move_down">아래로 이동</string>
+    <string name="pinch_zoom">전체 화면에서 두 손가락으로 확대</string>
+    <string name="pinch_zoom_description">두 손가락으로 동영상을 확대하고 이동하세요(최대 3배). 손가락 위치를 중심으로 확대되며 전체 화면을 종료하거나 동영상을 바꾸면 초기화됩니다.</string>
+    <string name="mobile_quality">모바일 데이터 사용 시 화질</string>
+    <string name="mobile_quality_same">기본 화질과 동일</string>
+    <string name="live_reminders">라이브 방송 알림</string>
+    <string name="live_reminders_description">피드나 채널 페이지에서 발견한 예정된 방송이 시작되기 전에 알립니다. 배터리 절약 기능으로 알림이 지연될 수 있습니다.</string>
+    <string name="live_reminder_advance">방송 시작 전 알림</string>
+    <string name="live_reminder_minutes">%1$d분 전</string>
+    <string name="live_reminder_notification">라이브 방송이 곧 시작됩니다</string>
+    <string name="live_countdown">%1$s 후 시작</string>
+    <string name="live_waiting">방송 시작을 기다리는 중…</string>
+    <string name="live_open">라이브 방송 열기</string>
+    <string name="share_from_timestamp">%1$s부터 시작</string>
+</resources>

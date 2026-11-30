@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">Музыка</string>
+    <string name="chart_gaming">Игры</string>
+    <string name="chart_trailers">Трейлеры</string>
+    <string name="chart_podcasts">Подкасты</string>
+    <string name="chart_region">Страна: %1$s</string>
+    <string name="chart_empty">Этот рейтинг сейчас недоступен. Попробуйте другую категорию.</string>
+</resources>

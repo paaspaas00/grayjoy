@@ -119,6 +119,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
@@ -414,6 +415,7 @@ interface GrayjayEngine {
         onSubscriptionProgress: (completed: Int, total: Int) -> Unit = { _, _ -> },
         sourceFilters: Map<String, Map<String, List<String>>> = emptyMap(),
         forceCompleteSubscriptions: Boolean = false,
+        chartCategory: com.futo.platformplayer.backend.YoutubeChartCategory = com.futo.platformplayer.backend.YoutubeChartCategory.Gaming,
     ): EngineVideoPage
     suspend fun loadMoreHome(feed: HomeFeedType, continuationId: String): EngineVideoPage
     suspend fun loadMusicHome(forceRefresh: Boolean): List<com.futo.platformplayer.compose.ui.MusicHomeSection> = emptyList()
@@ -682,6 +684,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
         newPipeYoutubeBackend::ensureInitialized,
         constrainedResources = com.futo.platformplayer.compose.devicePerformanceProfile(appContext).isLowEnd,
     )
+    private val renderedYoutubeCharts by lazy { RenderedYoutubeCharts(appContext) { pluginProfileId } }
     private val pluginEndpoints = ConcurrentHashMap<String, PluginEndpoint>().apply {
         putAll(officialPluginEndpoints)
     }
@@ -721,6 +724,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
     private var freshLoadPending = true
     private var lastFallbackWarmupAtMs = -15_000L
     private val networkMonitor = NetworkMonitor(appContext)
+    private var appliedQualityPolicy = 0
     private val connectivityRecoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var connectivityRecoveryJob: Job? = null
     private var connectivityRecoveryVideoId: String? = null
@@ -742,6 +746,27 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
     override val backendNotices: SharedFlow<EngineBackendNotice> = _backendNotices.asSharedFlow()
 
     init {
+        connectivityRecoveryScope.launch {
+            var wasMobile = com.futo.platformplayer.compose.isMobileData(appContext)
+            networkMonitor.changes.collectLatest {
+                kotlinx.coroutines.delay(350)
+                if (!networkMonitor.isAvailable()) return@collectLatest
+                val mobile = com.futo.platformplayer.compose.isMobileData(appContext)
+                if (mobile == wasMobile) return@collectLatest
+                wasMobile = mobile
+                if (com.futo.platformplayer.compose.PlaybackOptions(appContext).mobileQuality < 0 ||
+                    openedVideos.isEmpty() || openedVideos.any { it.playbackFromDownload }) return@collectLatest
+                while (youtubeRuntimeFallbackJob?.isActive == true) kotlinx.coroutines.delay(250)
+                val next = com.futo.platformplayer.compose.playbackQuality(appContext,
+                    com.futo.platformplayer.compose.GrayjayPreferences(appContext, pluginProfileId).preferredVideoQuality)
+                if ((selectedVideoQuality ?: 0) != appliedQualityPolicy) return@collectLatest
+                val update = com.futo.platformplayer.compose.networkQualityUpdate(selectedVideoQuality, appliedQualityPolicy, next)
+                appliedQualityPolicy = next
+                if (update != null) try { setVideoQuality(update.takeIf { it > 0 }) }
+                catch (error: CancellationException) { throw error }
+                catch (error: Exception) { Log.w(TAG, "Could not apply the quality policy after a network change", error) }
+            }
+        }
         exoPlayer.addAnalyticsListener(object : androidx.media3.exoplayer.analytics.AnalyticsListener {
             override fun onLoadError(
                 eventTime: androidx.media3.exoplayer.analytics.AnalyticsListener.EventTime,
@@ -1470,10 +1495,13 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
         onSubscriptionProgress: (completed: Int, total: Int) -> Unit,
         sourceFilters: Map<String, Map<String, List<String>>>,
         forceCompleteSubscriptions: Boolean,
+        chartCategory: com.futo.platformplayer.backend.YoutubeChartCategory,
     ): EngineVideoPage {
         val subscriptionBased = feed == HomeFeedType.Subscriptions ||
             feed == HomeFeedType.Shorts
-        val useNewPipe = useNewPipeYoutubeBackend && "youtube" in enabledSourceIds
+        // NewPipe exposes charts, not the signed-in Home. Never substitute charts for For You.
+        val useNewPipe = (useNewPipeYoutubeBackend || feed == HomeFeedType.Trending) &&
+            "youtube" in enabledSourceIds && feed != HomeFeedType.ForYou
         val pluginSourceIds = if (useNewPipe) enabledSourceIds - "youtube" else enabledSourceIds
         val endpoints = pluginSourceIds.mapNotNull { sourceId ->
             pluginEndpoints[sourceId]?.let { sourceId to it }
@@ -1491,7 +1519,11 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
         val pages = coroutineScope {
             listOfNotNull(
                 async {
-                    if (!useNewPipe) null else withYoutubeBackendFallback(
+                    if (!useNewPipe) null
+                    else if (feed == HomeFeedType.Trending) {
+                        // A chart failure must not silently become Home, Live, or Top Stories.
+                        loadYoutubeChart(chartCategory, com.futo.platformplayer.compose.youtubeChartCountry(appContext))
+                    } else withYoutubeBackendFallback(
                         operation = if (subscriptionBased) "subscriptions" else "home",
                         newPipe = {
                             if (subscriptionBased) {
@@ -1513,9 +1545,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
                                     shortsOnly = feed == HomeFeedType.Shorts,
                                 )
                             } else {
-                                newPipeYoutubeContentBackend.loadTrending(
-                                    liveOnly = feed == HomeFeedType.Live,
-                                )
+                                newPipeYoutubeContentBackend.loadLive()
                             }
                         },
                         grayjay = {
@@ -1569,7 +1599,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
                     } else {
                         pluginBackend.home(
                             enabledSources = pluginEndpointsForFeed,
-                            filtersBySource = sourceFilters,
+                            filtersBySource = if (feed == HomeFeedType.ForYou) sourceFilters - "youtube" else sourceFilters,
                         )
                     }
                 },
@@ -1585,6 +1615,34 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
             hasMore = continuationId != null,
         )
         return merged.toEngineVideoPage(feed)
+    }
+
+    private suspend fun loadYoutubeChart(category: com.futo.platformplayer.backend.YoutubeChartCategory, country: String): GrayjayVideoPage {
+        val supportsPageFallback = category in setOf(com.futo.platformplayer.backend.YoutubeChartCategory.Music,
+            com.futo.platformplayer.backend.YoutubeChartCategory.Trailers)
+        val primary = try {
+            val page = newPipeYoutubeContentBackend.loadChart(category, country)
+            if (page.videos.isNotEmpty() || !supportsPageFallback) return page
+            com.futo.platformplayer.backend.YoutubeChartUnavailableException(502, "NewPipe returned an empty chart")
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (error: Exception) {
+            if (!supportsPageFallback || error.boundedFailures().none {
+                it is com.futo.platformplayer.backend.YoutubeChartUnavailableException && it.statusCode in setOf(401, 403)
+            }) throw error
+            error
+        }
+        val operation = "charts ${category.name} $country"
+        BackendDiagnostics.fallback(operation, "NewPipe API", "official Charts page", primary, "attempt")
+        return try {
+            renderedYoutubeCharts.load(category, country).also {
+                BackendDiagnostics.fallback(operation, "NewPipe API", "official Charts page", primary, "recovered")
+            }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (error: Exception) {
+            primary.addSuppressed(error)
+            BackendDiagnostics.fallback(operation, "NewPipe API", "official Charts page", primary, "failed")
+            throw primary
+        }
     }
 
     override suspend fun loadMoreHome(
@@ -1617,11 +1675,12 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
     ): EngineVideoPage = withContext(Dispatchers.Default) {
         val items = videos
         val visibleItems = when (feed) {
-            HomeFeedType.Subscriptions, HomeFeedType.ForYou -> items
+            HomeFeedType.Subscriptions -> items
+            HomeFeedType.ForYou -> items.filter { !it.isLive && (it.datetime?.toInstant()?.toEpochMilli() ?: 0L) <= System.currentTimeMillis() }
             HomeFeedType.Shorts -> items.filter { item ->
                 item.sourceId.equals("youtube", ignoreCase = true) && item.isShort
             }
-            HomeFeedType.Trending -> items.sortedByDescending(GrayjaySearchItem::viewCount)
+            HomeFeedType.Trending -> items // YouTube's chart rank is not a sort by total views.
             HomeFeedType.Live -> items.filter(GrayjaySearchItem::isLive)
         }
         EngineVideoPage(
@@ -2382,8 +2441,12 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
             return
         }
 
+        val initialQuality = com.futo.platformplayer.compose.playbackQuality(appContext,
+            com.futo.platformplayer.compose.GrayjayPreferences(appContext, pluginProfileId).preferredVideoQuality)
+        val initialHeight = initialQuality.takeIf { it > 0 } ?: AUTOMATIC_VIDEO_HEIGHT
+        appliedQualityPolicy = initialQuality
         val automaticVariantHeights = playableVideos.map {
-            it.nearestQualityVariantHeight(AUTOMATIC_VIDEO_HEIGHT)
+            it.nearestQualityVariantHeight(playbackVideoHeightTarget(it.sourceId, initialHeight, musicPlaybackMode))
         }
         // Parsing a plugin-provided manifest can fail synchronously. Keep the previous
         // player/source ownership intact until the replacement is fully constructed.
@@ -2408,7 +2471,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
         selectedSubtitleTrackIndex = null
         audioLanguageAutomatic = true
         selectedAudioLanguage = playableVideos[currentIndex].resolvedAudioLanguage
-        selectedVideoQuality = null
+        selectedVideoQuality = initialQuality.takeIf { it > 0 }
         val trackParameters = exoPlayer.trackSelectionParameters
             .buildUpon()
             .clearVideoSizeConstraints()
@@ -2416,7 +2479,8 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
             .setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, false)
-        if (musicPlaybackMode || playableVideos[currentIndex].sourceId.equals("spotify", true)) trackParameters.setMaxVideoSize(Int.MAX_VALUE, 480)
+        trackParameters.setMaxVideoSize(Int.MAX_VALUE,
+            playbackVideoHeightTarget(playableVideos[currentIndex].sourceId, initialHeight, musicPlaybackMode))
         if (selectedAudioLanguage.isNullOrBlank()) {
             trackParameters.setPreferredAudioLanguages()
         } else {
@@ -3327,6 +3391,7 @@ private fun GrayjaySearchItem.toVideoUiModel(endpoint: PluginEndpoint?, context:
     duration = if (isLive) context.getString(R.string.live) else formatDuration(durationSeconds),
     viewCount = viewCount,
     publishedAtMs = datetime?.toInstant()?.toEpochMilli() ?: 0L,
+    scheduledStartAtMs = (datetime?.toInstant()?.toEpochMilli() ?: 0L).takeIf { it > System.currentTimeMillis() } ?: 0L,
     channelId = authorUrl,
     sourceId = sourceId,
     isLive = isLive,

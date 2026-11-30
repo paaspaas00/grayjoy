@@ -211,6 +211,10 @@ fun SettingsScreen(
             Text(stringResource(R.string.settings_no_matches), Modifier.padding(16.dp))
         }
         settingsGroup("interaction-features", null, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
+            setting("home-tab-order", "link") { HomeOrderPreference() }
+            setting("live-reminders", "toggle") { LiveReminderPreference() }
+            setting("pinch-zoom", "toggle") { PinchZoomPreference() }
+            setting("mobile-quality", "link") { MobileQualityPreference() }
             setting("fullscreen-volume-gesture", "toggle") {
                 val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
                 ToggleSetting(stringResource(R.string.fullscreen_volume_gesture), stringResource(R.string.fullscreen_volume_gesture_description),
@@ -952,7 +956,7 @@ private fun <T> ChoiceDialog(
 }
 
 @Composable
-private fun ToggleSetting(
+internal fun ToggleSetting(
     title: String,
     description: String,
     icon: ImageVector,
@@ -1009,7 +1013,7 @@ private fun ToggleSetting(
 }
 
 @Composable
-private fun LinkSetting(
+internal fun LinkSetting(
     title: String,
     description: String,
     icon: ImageVector,

@@ -540,11 +540,15 @@ private class OkHttpNewPipeDownloader(
             if (response.code == 429) {
                 throw ReCaptchaException("YouTube rate limited NewPipe Extractor", request.url())
             }
+            val responseBody = response.body?.string()
+            if (response.request.url.host == "charts.youtube.com") {
+                youtubeChartApiError(responseBody)?.let { throw it }
+            }
             return ExtractorResponse(
                 response.code,
                 response.message,
                 response.headers.toMultimap(),
-                response.body?.string(),
+                responseBody,
                 response.request.url.toString(),
             )
         }

@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">موسيقى</string>
+    <string name="chart_gaming">ألعاب</string>
+    <string name="chart_trailers">إعلانات الأفلام</string>
+    <string name="chart_podcasts">بودكاست</string>
+    <string name="chart_region">البلد: %1$s</string>
+    <string name="chart_empty">هذا التصنيف غير متاح حاليًا. جرّب فئة أخرى.</string>
+</resources>

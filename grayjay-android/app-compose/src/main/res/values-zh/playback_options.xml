@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">首页标签和启动页面</string>
+    <string name="home_tab_order_description">调整标签顺序。启动应用时打开第一个标签。Spotify 保留其音乐首页。</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="pinch_zoom">全屏双指缩放</string>
+    <string name="pinch_zoom_description">用双指缩放和移动视频（最大 3 倍）。缩放以手指位置为中心，退出全屏或切换视频时会重置。</string>
+    <string name="mobile_quality">使用移动数据时的视频画质</string>
+    <string name="mobile_quality_same">与常用画质相同</string>
+    <string name="live_reminders">直播提醒</string>
+    <string name="live_reminders_description">在信息流或频道页面发现的预约直播开始前通知我。省电设置可能导致通知延迟。</string>
+    <string name="live_reminder_advance">直播开始前提醒</string>
+    <string name="live_reminder_minutes">提前 %1$d 分钟</string>
+    <string name="live_reminder_notification">直播即将开始</string>
+    <string name="live_countdown">将在 %1$s 后开始</string>
+    <string name="live_waiting">正在等待直播开始…</string>
+    <string name="live_open">打开直播</string>
+    <string name="share_from_timestamp">从 %1$s 开始</string>
+</resources>

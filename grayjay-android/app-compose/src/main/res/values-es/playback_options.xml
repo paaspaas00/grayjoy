@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">Pestañas de Inicio y página inicial</string>
+    <string name="home_tab_order_description">Reordena las pestañas. La primera se abre al iniciar la app. Spotify conserva su Inicio musical.</string>
+    <string name="move_up">Subir</string>
+    <string name="move_down">Bajar</string>
+    <string name="pinch_zoom">Zoom con dos dedos a pantalla completa</string>
+    <string name="pinch_zoom_description">Amplía y mueve el vídeo con dos dedos (hasta 3×). El zoom sigue tus dedos y se restablece al salir de pantalla completa o cambiar de vídeo.</string>
+    <string name="mobile_quality">Calidad de vídeo con datos móviles</string>
+    <string name="mobile_quality_same">Igual que la calidad habitual</string>
+    <string name="live_reminders">Recordatorios de directos</string>
+    <string name="live_reminders_description">Avísame antes de los directos programados encontrados en mis feeds o páginas de canales. El ahorro de batería puede retrasar las notificaciones.</string>
+    <string name="live_reminder_advance">Avisar antes del directo</string>
+    <string name="live_reminder_minutes">%1$d minutos antes</string>
+    <string name="live_reminder_notification">El directo comenzará pronto</string>
+    <string name="live_countdown">Comienza en %1$s</string>
+    <string name="live_waiting">Esperando el inicio del directo…</string>
+    <string name="live_open">Abrir directo</string>
+    <string name="share_from_timestamp">Empezar en %1$s</string>
+</resources>

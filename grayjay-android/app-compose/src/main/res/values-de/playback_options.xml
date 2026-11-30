@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">Startseiten-Tabs und Startansicht</string>
+    <string name="home_tab_order_description">Ordne die Tabs neu. Der erste öffnet sich beim App-Start. Spotify behält seine Musik-Startseite.</string>
+    <string name="move_up">Nach oben</string>
+    <string name="move_down">Nach unten</string>
+    <string name="pinch_zoom">Zwei-Finger-Zoom im Vollbild</string>
+    <string name="pinch_zoom_description">Vergrößere und verschiebe das Video mit zwei Fingern (bis zu 3×). Der Zoom folgt den Fingern und wird beim Verlassen des Vollbilds oder Video-Wechsel zurückgesetzt.</string>
+    <string name="mobile_quality">Videoqualität bei mobilen Daten</string>
+    <string name="mobile_quality_same">Wie die übliche Qualität</string>
+    <string name="live_reminders">Erinnerungen an Livestreams</string>
+    <string name="live_reminders_description">Benachrichtige mich vor geplanten Streams aus meinen Feeds oder Kanalseiten. Energiesparfunktionen können Benachrichtigungen verzögern.</string>
+    <string name="live_reminder_advance">Vor dem Stream benachrichtigen</string>
+    <string name="live_reminder_minutes">%1$d Minuten vorher</string>
+    <string name="live_reminder_notification">Der Livestream beginnt bald</string>
+    <string name="live_countdown">Beginnt in %1$s</string>
+    <string name="live_waiting">Warten auf den Beginn der Übertragung…</string>
+    <string name="live_open">Livestream öffnen</string>
+    <string name="share_from_timestamp">Ab %1$s</string>
+</resources>

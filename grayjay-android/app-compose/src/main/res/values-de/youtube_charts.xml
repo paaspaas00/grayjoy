@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">Musik</string>
+    <string name="chart_gaming">Gaming</string>
+    <string name="chart_trailers">Trailer</string>
+    <string name="chart_podcasts">Podcasts</string>
+    <string name="chart_region">Land: %1$s</string>
+    <string name="chart_empty">Diese Charts sind derzeit nicht verfügbar. Versuche eine andere Kategorie.</string>
+</resources>

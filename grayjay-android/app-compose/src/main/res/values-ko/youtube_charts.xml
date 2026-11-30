@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">음악</string>
+    <string name="chart_gaming">게임</string>
+    <string name="chart_trailers">예고편</string>
+    <string name="chart_podcasts">팟캐스트</string>
+    <string name="chart_region">국가: %1$s</string>
+    <string name="chart_empty">현재 이 순위를 이용할 수 없습니다. 다른 카테고리를 선택하세요.</string>
+</resources>

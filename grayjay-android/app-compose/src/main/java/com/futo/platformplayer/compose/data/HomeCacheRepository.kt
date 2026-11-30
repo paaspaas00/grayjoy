@@ -16,7 +16,11 @@ internal data class CachedHomeSnapshot(
     val selectedFeed: HomeFeedType,
     val pages: Map<HomeFeedType, CachedHomePage>,
     val pagerSessionId: String? = null,
+    val trendingKey: String = "",
 )
+
+internal fun CachedHomeSnapshot.forTrendingKey(key: String): CachedHomeSnapshot =
+    if (trendingKey == key) this else copy(pages = pages - HomeFeedType.Trending)
 
 /** Pager handles refer to live engine objects, not durable network cursors. */
 internal fun CachedHomeSnapshot.forPagerSession(sessionId: String): CachedHomeSnapshot =
@@ -39,6 +43,9 @@ internal class HomeCacheRepository(context: Context, profileId: String) {
         val pagesJson = root.optJSONObject("pages") ?: return@runCatching null
         val pages = buildMap {
             HomeFeedType.entries.forEach { feed ->
+                // Earlier releases cached Trending under the For You key.
+                if (feed == HomeFeedType.ForYou && root.optInt("feedSemantics") < 2) return@forEach
+                if (feed == HomeFeedType.Trending && root.optInt("feedSemantics") < 3) return@forEach
                 val page = pagesJson.optJSONObject(feed.name) ?: return@forEach
                 put(
                     feed,
@@ -55,12 +62,14 @@ internal class HomeCacheRepository(context: Context, profileId: String) {
         val selected = runCatching {
             HomeFeedType.valueOf(root.optString("selectedFeed"))
         }.getOrDefault(HomeFeedType.Subscriptions)
-        CachedHomeSnapshot(selectedFeed = selected, pages = pages)
+        CachedHomeSnapshot(selectedFeed = selected, pages = pages, trendingKey = root.optString("trendingKey"))
     }.getOrNull()
 
     @Synchronized
     fun save(snapshot: CachedHomeSnapshot) {
         val root = JSONObject().apply {
+            put("feedSemantics", 3)
+            put("trendingKey", snapshot.trendingKey)
             put("selectedFeed", snapshot.selectedFeed.name)
             put(
                 "pages",

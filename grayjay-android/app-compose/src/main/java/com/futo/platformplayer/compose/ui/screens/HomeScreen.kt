@@ -50,6 +50,7 @@ import androidx.compose.ui.platform.testTag
 import com.futo.platformplayer.compose.ui.sourceStringResource as stringResource
 import androidx.compose.ui.unit.dp
 import com.futo.platformplayer.compose.R
+import com.futo.platformplayer.backend.YoutubeChartCategory
 import com.futo.platformplayer.compose.rememberDevicePerformanceProfile
 import com.futo.platformplayer.compose.ui.HomeFeedType
 import com.futo.platformplayer.compose.ui.HomeUiState
@@ -87,6 +88,8 @@ fun HomeScreen(
     onPlaylistClick: (PlaylistUiModel) -> Unit = {},
     onChannelClick: (com.futo.platformplayer.compose.ui.ChannelUiModel) -> Unit = {},
     onFeedSelected: (HomeFeedType) -> Unit,
+    chartCategory: YoutubeChartCategory = YoutubeChartCategory.Gaming,
+    onChartCategorySelected: (YoutubeChartCategory) -> Unit = {},
     onBrowseTabSelected: (String, String) -> Unit = { _, _ -> },
     onBrowseOptionSelected: (String, String, String) -> Unit = { _, _, _ -> },
     onRefresh: () -> Unit,
@@ -113,8 +116,9 @@ fun HomeScreen(
         source.id.equals("youtube", ignoreCase = true) && source.isEnabled &&
             source.availability != SourceAvailability.MissingPlugin
     }
-    val feeds = remember(youtubeEnabled, musicProfile) {
-        if (musicProfile) listOf(HomeFeedType.ForYou) else HomeFeedType.entries.filter { feed ->
+    val homeOrder = com.futo.platformplayer.compose.rememberPlaybackOptions().homeOrder
+    val feeds = remember(youtubeEnabled, musicProfile, homeOrder) {
+        if (musicProfile) listOf(HomeFeedType.ForYou) else homeOrder.filter { feed ->
             feed != HomeFeedType.Shorts || youtubeEnabled
         }
     }
@@ -437,8 +441,17 @@ fun HomeScreen(
                         if (compact || performance.compactContent) 8.dp else 16.dp,
                     ),
                 ) {
-                    if (!compact || browseTab != null || (feed == HomeFeedType.Subscriptions &&
-                            pageHome.subscriptionsTotal > 0 && pageHome.subscriptionsLoaded < pageHome.subscriptionsTotal)) {
+                    if (feed == HomeFeedType.Trending && browseTab == null && youtubeEnabled) item(key = "youtube-charts") {
+                        YoutubeChartsHeader(chartCategory, onSelect = { category ->
+                            if (category != chartCategory) {
+                                onChartCategorySelected(category)
+                                coroutineScope.launch { listState.scrollToItem(0) }
+                            }
+                        })
+                    }
+                    if (!(feed == HomeFeedType.Trending && browseTab == null && youtubeEnabled) &&
+                        (!compact || browseTab != null || (feed == HomeFeedType.Subscriptions &&
+                            pageHome.subscriptionsTotal > 0 && pageHome.subscriptionsLoaded < pageHome.subscriptionsTotal))) {
                     item {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -492,6 +505,7 @@ fun HomeScreen(
                                     )
                                     HomeFeedType.Shorts -> stringResource(R.string.home_empty_feed)
                                     HomeFeedType.Live -> stringResource(R.string.home_empty_live)
+                                    HomeFeedType.Trending -> stringResource(R.string.chart_empty)
                                     else -> stringResource(R.string.home_empty_feed)
                                 },
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

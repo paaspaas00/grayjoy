@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import java.io.Closeable
 import java.net.ConnectException
 import java.net.SocketException
@@ -24,6 +25,7 @@ import com.futo.platformplayer.compose.engine.boundedFailures
  * gate or a normal offline error gets persisted as a permanent source failure.
  */
 internal class NetworkMonitor(context: Context) : Closeable {
+    val changes = MutableStateFlow(0L)
     private val connectivityManager = context.applicationContext
         .getSystemService(ConnectivityManager::class.java)
     private val availability = connectivityManager.activeNetwork.let { network ->
@@ -34,10 +36,12 @@ internal class NetworkMonitor(context: Context) : Closeable {
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             availability.onAvailable(network)
+            changes.update { it + 1L }
             logNetworkChange("available; waiting for capabilities")
         }
         override fun onLost(network: Network) {
             availability.onLost(network)
+            changes.update { it + 1L }
             logNetworkChange("lost; usable=${isAvailable()}")
         }
 
@@ -46,6 +50,7 @@ internal class NetworkMonitor(context: Context) : Closeable {
             networkCapabilities: NetworkCapabilities,
         ) {
             availability.onCapabilitiesChanged(network, networkCapabilities.hasValidatedInternet())
+            changes.update { it + 1L }
             logNetworkChange("capabilities: vpn=${networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)}, " +
                 "mobile=${networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)}, " +
                 "internet=${networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)}, " +
@@ -54,6 +59,7 @@ internal class NetworkMonitor(context: Context) : Closeable {
 
         override fun onBlockedStatusChanged(network: Network, blocked: Boolean) {
             availability.onBlockedStatusChanged(network, blocked)
+            changes.update { it + 1L }
             logNetworkChange("blocked=$blocked; usable=${isAvailable()}")
         }
     }

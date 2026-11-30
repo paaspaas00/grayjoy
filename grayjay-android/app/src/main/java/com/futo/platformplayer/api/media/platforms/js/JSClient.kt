@@ -333,6 +333,12 @@ open class JSClient : IPlatformClient {
             plugin.executeTyped("source.getHome()"));
     }
 
+    /** Optional legacy endpoint used only by the YouTube adapter, never an alias for Home. */
+    fun getLegacyTrending(): IPager<IPlatformContent> = isBusyWith("getTrending") {
+        ensureEnabled()
+        return@isBusyWith JSContentPager(config, this, plugin.executeTyped("source.getTrending()"))
+    }
+
     @JSDocs(2, "source.getShorts()", "Gets the Shorts feed of the platform")
     override fun getShorts(): IPager<IPlatformVideo> = isBusyWith("getShorts") {
         ensureEnabled()

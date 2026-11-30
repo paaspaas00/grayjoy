@@ -24,6 +24,7 @@ import com.futo.platformplayer.compose.ui.usesMusicPresentation
 import com.futo.platformplayer.compose.data.CachedHomeSnapshot
 import com.futo.platformplayer.compose.data.HomeCacheRepository
 import com.futo.platformplayer.compose.data.forPagerSession
+import com.futo.platformplayer.compose.data.forTrendingKey
 import com.futo.platformplayer.compose.data.LibraryRepository
 import com.futo.platformplayer.compose.data.LibraryBackupExporter
 import com.futo.platformplayer.compose.data.LibraryExportFormat
@@ -522,7 +523,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
             },
             playbackChanges = engine.playback,
             onRetainedSources = engine::retainPrefetchedPlaybackSources,
-            preferredHeight = { preferences.preferredVideoQuality },
+            preferredHeight = { playbackQuality(getApplication(), preferences.preferredVideoQuality) },
         )
     }
     private val shortsPrefetch get() = shortsPrefetchDelegate.value
@@ -707,6 +708,9 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
     private var appliedDownloadIndexSignature: Pair<Set<String>, Set<String>>? = null
     private var downloadLibrarySyncJob: Job? = null
     private val homeFeedCache = mutableMapOf<HomeFeedType, List<VideoUiModel>>()
+    private val youtubeChartPages = object : LinkedHashMap<String, CachedHomePage>(4, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedHomePage>?): Boolean = size > 4
+    }
     private val homeContinuationCache = mutableMapOf<HomeFeedType, String?>()
     private val homeHasMoreCache = mutableMapOf<HomeFeedType, Boolean>()
     private var pendingDatabaseImportUri: Uri? = null
@@ -721,7 +725,10 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
     private val _uiState = MutableStateFlow(
         GrayjayUiState(
             isLibraryLoading = true,
-            home = HomeUiState(isLoading = true),
+            home = HomeUiState(isLoading = true, selectedFeed = PlaybackOptions(getApplication()).homeOrder.first {
+                it != HomeFeedType.Shorts || "youtube" in enabledSourceIds
+            }),
+            youtubeChartCategory = preferences.youtubeChartCategory,
             videos = initialContent.videos,
             libraryVideos = allVideos,
             channels = initialContent.channels,
@@ -1157,7 +1164,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         clearShortsPrefetch()
         preferences.preferredVideoQuality = height
         _uiState.update { it.copy(preferredVideoQuality = preferences.preferredVideoQuality) }
-        engine.setVideoQuality(height.takeIf { it > 0 })
+        engine.setVideoQuality(playbackQuality(getApplication(), height).takeIf { it > 0 })
     }
 
     fun setPreferredAudioBitrate(bitrate: Int) {
@@ -1233,6 +1240,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         searchPagingJob?.cancel()
         suggestionJob?.cancel()
         homeFeedCache.clear()
+        youtubeChartPages.clear()
         homeContinuationCache.clear()
         homeHasMoreCache.clear()
         HomeFeedType.entries.forEach { feed ->
@@ -1569,14 +1577,11 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
 
     private fun restoreHomeFromSession(cachedSnapshot: CachedHomeSnapshot): Boolean {
         val snapshot = cachedSnapshot.forPagerSession(homePagerSessionId)
-        val sessionSnapshot = HomeSessionCache.get(activeProfileId)
+            .forTrendingKey(youtubeChartCacheKey(getApplication(), preferences.youtubeChartCategory))
         HomeSessionCache.put(activeProfileId, snapshot)
-        val selectedFeed = sessionSnapshot?.selectedFeed?.takeIf(snapshot.pages::containsKey)
-            ?: HomeFeedType.Subscriptions.takeIf(snapshot.pages::containsKey)
-            ?: snapshot.selectedFeed.takeIf(snapshot.pages::containsKey)
-            ?: snapshot.pages.keys.firstOrNull()
-            ?: return false
+        val selectedFeed = _uiState.value.home.selectedFeed
         homeFeedCache.clear()
+        youtubeChartPages.clear()
         homeContinuationCache.clear()
         homeHasMoreCache.clear()
         snapshot.pages.forEach { (feed, page) ->
@@ -1584,6 +1589,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                 .map { it.withPersistedLibraryState() }
                 .withKnownChannelPresentation()
             homeFeedCache[feed] = videos
+            if (feed == HomeFeedType.Trending) youtubeChartPages["$activeProfileId|${snapshot.trendingKey}"] = page.copy(videos = videos)
             homeContinuationCache[feed] = page.continuationId
             homeHasMoreCache[feed] = page.hasMore
             videos.forEach { video ->
@@ -1591,7 +1597,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                 registerRemoteChannel(video)
             }
         }
-        val page = snapshot.pages.getValue(selectedFeed)
+        val page = snapshot.pages[selectedFeed] ?: return false
         val subscriptionCount = if (selectedFeed == HomeFeedType.Subscriptions) {
             followedCreatorIds.size
         } else {
@@ -1622,6 +1628,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         val snapshot = CachedHomeSnapshot(
                 selectedFeed = selectedFeed,
                 pagerSessionId = homePagerSessionId,
+                trendingKey = youtubeChartCacheKey(getApplication(), preferences.youtubeChartCategory),
                 pages = homeFeedCache.mapValues { (feed, videos) ->
                     CachedHomePage(
                         videos = videos,
@@ -1644,6 +1651,32 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         homeCacheWriteJob?.cancel()
         val repository = homeCacheRepository
         viewModelScope.launch(homeCacheDispatcher) { repository.removeFeeds(feeds) }
+    }
+
+    fun selectYoutubeChartCategory(category: com.futo.platformplayer.backend.YoutubeChartCategory) {
+        if (preferences.youtubeChartCategory == category) return
+        val isTrending = _uiState.value.home.selectedFeed == HomeFeedType.Trending && _uiState.value.home.browseSourceId == null
+        if (isTrending) { homeJob?.cancel(); homePagingJob?.cancel(); ++homeLoadGeneration }
+        preferences.youtubeChartCategory = category
+        val cached = youtubeChartPages["$activeProfileId|${youtubeChartCacheKey(getApplication(), category)}"]
+        homeFeedCache.remove(HomeFeedType.Trending)
+        homeContinuationCache.remove(HomeFeedType.Trending)
+        homeHasMoreCache.remove(HomeFeedType.Trending)
+        HomeSessionCache.removeFeed(activeProfileId, HomeFeedType.Trending)
+        removeHomeDiskCache(setOf(HomeFeedType.Trending))
+        if (cached != null) {
+            homeFeedCache[HomeFeedType.Trending] = cached.videos
+            homeContinuationCache[HomeFeedType.Trending] = cached.continuationId
+            homeHasMoreCache[HomeFeedType.Trending] = cached.hasMore
+        }
+        _uiState.update { state -> state.copy(youtubeChartCategory = category,
+            home = if (isTrending)
+                state.home.copy(videos = cached?.videos.orEmpty(), hasMore = cached?.hasMore == true,
+                    continuationId = cached?.continuationId, errorMessage = null, isLoading = cached == null, isRefreshing = false, isLoadingMore = false)
+            else state.home) }
+        if (isTrending) {
+            if (cached == null) loadHome(HomeFeedType.Trending, forceRefresh = true) else saveHomeToSession()
+        }
     }
 
     fun selectHomeFeed(feed: HomeFeedType) {
@@ -1869,10 +1902,13 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         if (forceRefresh) {
             HomeSessionCache.removeFeed(activeProfileId, feed)
             removeHomeDiskCache(setOf(feed))
+            if (feed == HomeFeedType.Trending) youtubeChartPages.remove("$activeProfileId|${youtubeChartCacheKey(getApplication(), preferences.youtubeChartCategory)}")
         }
         homeJob?.cancel()
         homePagingJob?.cancel()
         val loadGeneration = ++homeLoadGeneration
+        val requestedChart = preferences.youtubeChartCategory
+        val requestedChartKey = "$activeProfileId|${youtubeChartCacheKey(getApplication(), requestedChart)}"
         val cachedFeed = homeFeedCache[feed].orEmpty()
         val cached = videosForHomeFeed(feed, cachedFeed)
         val subscriptionTotal = if (feed.isSubscriptionBased()) {
@@ -1951,6 +1987,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                         }
                     },
                     sourceFilters = selectedSourceFilters("home", enabledSourceIds),
+                    chartCategory = requestedChart,
                 )
                 currentCoroutineContext().ensureActive()
                 if (homeLoadGeneration != loadGeneration) return@launch
@@ -1971,6 +2008,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                 homeFeedCache[feed] = feedVideos
                 homeContinuationCache[feed] = page.continuationId
                 homeHasMoreCache[feed] = page.hasMore
+                if (feed == HomeFeedType.Trending) youtubeChartPages[requestedChartKey] = CachedHomePage(feedVideos, page.continuationId, page.hasMore)
                 _uiState.update { state ->
                     if (homeLoadGeneration != loadGeneration || state.home.selectedFeed != feed) state else state.copy(
                         channels = visibleKnownChannels(),
@@ -2004,7 +2042,8 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                             isLoading = false,
                             isRefreshing = false,
                             isLoadingMore = false,
-                            errorMessage = friendlyError(error, R.string.home_feed_refresh_failed),
+                            errorMessage = if (feed == HomeFeedType.Trending && error.boundedFailures().any { it is com.futo.platformplayer.backend.YoutubeChartUnavailableException })
+                                text(R.string.chart_empty) else friendlyError(error, R.string.home_feed_refresh_failed),
                         ),
                     )
                 }
@@ -2448,6 +2487,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         remoteVideos.clear()
         remoteChannels.clear()
         homeFeedCache.clear()
+        youtubeChartPages.clear()
         preferences.loadImportedChannels().forEach { remoteChannels[it.id] = it }
         loadedArtwork.forEach { (channel, time) -> registerRemoteChannel(channel); channelArtworkChecks["${channel.sourceId}|${channel.id}"] = time }
         allVideos.forEach(::registerRemoteChannel)
@@ -2458,6 +2498,10 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
             enabledSourceIds = enabledSourceIds,
         )
         _uiState.value = GrayjayUiState(
+            home = HomeUiState(selectedFeed = PlaybackOptions(getApplication()).homeOrder.first {
+                it != HomeFeedType.Shorts || "youtube" in enabledSourceIds
+            }),
+            youtubeChartCategory = preferences.youtubeChartCategory,
             videos = visible.videos,
             libraryVideos = allVideos,
             channels = visibleKnownChannels(),
@@ -2663,7 +2707,9 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                 when (route.kind) {
                     EngineUrlKind.Video -> {
                         val profileAtStart = activeProfileId
-                        val seedVideo = findVideo(route.url) ?: VideoUiModel(
+                        val seedVideo = findVideo(route.url)
+                            ?: com.futo.platformplayer.compose.background.LiveReminders.scheduledVideo(getApplication(), activeProfileId, route.url)
+                            ?: VideoUiModel(
                             id = route.url,
                             // A watch URL has no title in its path. Leaving this blank lets the
                             // resolver's real creator-supplied title win even in original-title mode.
@@ -2682,6 +2728,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                         openVideoInternal(
                             seedVideo.id,
                             publishNavigationWhenStarted = true,
+                            initialPositionMs = youtubeTimestampMs(normalizedUrl),
                         )
                     }
                     EngineUrlKind.Channel -> {
@@ -2720,6 +2767,16 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                     Toast.LENGTH_LONG,
                 ).show()
             }
+        }
+    }
+
+    fun openLiveNotification(profileId: String, url: String) {
+        val profile = profileRepository.allProfiles().firstOrNull { it.id == profileId } ?: return
+        if (profile.protection != com.futo.platformplayer.compose.ui.ProfileProtection.None || profileId == "private") return
+        if (profileId == activeProfileId) openExternalUrl(url)
+        else if (profileSwitchJob?.isActive != true && sourceProfileJob?.isActive != true) {
+            pendingProfileExternalUrl = url
+            switchProfile(profileId)
         }
     }
 
@@ -3364,6 +3421,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         videoId: String,
         publishNavigationWhenStarted: Boolean = false,
         playWhenReadyOverride: Boolean? = null,
+        initialPositionMs: Long? = null,
     ) {
         val video = findVideo(videoId) ?: return
         if (video.scheduledStartAtMs > System.currentTimeMillis()) {
@@ -3376,7 +3434,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
             showVideoOpenDialog(video, permanentlyUnavailable = true)
             return
         }
-        val resumePositionFraction = video.resumePositionFraction()
+        val resumePositionFraction = if (initialPositionMs != null) null else video.resumePositionFraction()
         seekPreviewPause.cancel()
         val profileAtStart = activeProfileId
         videoOpenRequestGeneration += 1L
@@ -3396,7 +3454,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                     isLoadingPlayback = true,
                     isLoadingExtras = true,
                     isFollowing = preferences.isCreatorFollowed(video.creatorKey()),
-                    resumePositionFraction = video.resumePositionFraction(),
+                    resumePositionFraction = resumePositionFraction,
                 ),
             )
         }
@@ -3454,6 +3512,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                 openLocallyOrCast(
                     video = resolved,
                     playWhenReady = playWhenReadyOverride ?: (resolved.playbackFromDownload || resolved.contentUrl.isNotBlank()),
+                    castPositionMs = initialPositionMs ?: 0L,
                 )
                 _uiState.update { state ->
                     if (state.nowPlaying.video?.id != resolved.id) state else state.copy(
@@ -3553,6 +3612,10 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun showScheduledVideoDialog(video: VideoUiModel) {
+        val profileAtSchedule = activeProfileId
+        viewModelScope.launch(Dispatchers.IO) {
+            com.futo.platformplayer.compose.background.LiveReminders.observe(getApplication(), profileAtSchedule, listOf(video))
+        }
         _uiState.update {
             it.copy(
                 videoOpenDialog = videoOpenDialog(
@@ -4581,6 +4644,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         val casting = chromecastManager.state.value.isConnected
         engine.setMusicPlaybackMode(_uiState.value.usesMusicPresentation())
         engine.open(listOf(video), video.id, playWhenReady = requestedPlayback && !casting)
+        if (!casting && castPositionMs > 0L) engine.player.seekTo(castPositionMs)
         if (casting) {
             chromecastManager.cast(
                 video,
@@ -6997,6 +7061,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
             }
         }
         homeFeedCache.clear()
+        youtubeChartPages.clear()
         invalidateFollowingFeed()
         refreshHome()
     }
@@ -7224,6 +7289,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
             )
         }
         homeFeedCache.clear()
+        youtubeChartPages.clear()
         refreshHome()
     }
 
@@ -7499,6 +7565,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                 pendingDatabaseImport = null
                 pendingDatabaseImportUri = null
                 homeFeedCache.clear()
+                youtubeChartPages.clear()
                 refreshHome()
             } catch (error: CancellationException) {
                 throw error
@@ -7576,6 +7643,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                 }
                 pendingNewPipeImport = null
                 homeFeedCache.clear()
+                youtubeChartPages.clear()
                 refreshHome()
             } catch (error: CancellationException) {
                 throw error
@@ -7726,6 +7794,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         }
         if (announce) {
             homeFeedCache.clear()
+            youtubeChartPages.clear()
             refreshHome()
         }
         return source
@@ -8839,7 +8908,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
             preferences.otherAudioDuckingEnabled,
             preferences.otherAudioDuckVolumePercent,
         )
-        engine.setVideoQuality(preferences.preferredVideoQuality.takeIf { it > 0 })
+        engine.setVideoQuality(playbackQuality(getApplication(), preferences.preferredVideoQuality).takeIf { it > 0 })
         if (preferences.stickyCaptionsEnabled && preferences.captionsEnabled) {
             val language = preferences.subtitleLanguage
             if (language == null) engine.setCaptionsEnabled(true)
@@ -9114,6 +9183,7 @@ internal fun videosForHomeFeed(
     HomeFeedType.Shorts -> videos.filter { video ->
         video.sourceId.equals("youtube", ignoreCase = true) && video.isShort
     }
+    HomeFeedType.ForYou -> videos.filter { !it.isLive && it.scheduledStartAtMs <= System.currentTimeMillis() }
     else -> videos
 }
 

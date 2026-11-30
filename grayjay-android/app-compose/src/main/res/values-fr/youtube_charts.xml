@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">Musique</string>
+    <string name="chart_gaming">Jeux vidéo</string>
+    <string name="chart_trailers">Bandes-annonces</string>
+    <string name="chart_podcasts">Podcasts</string>
+    <string name="chart_region">Pays : %1$s</string>
+    <string name="chart_empty">Ce classement est actuellement indisponible. Essayez une autre catégorie.</string>
+</resources>

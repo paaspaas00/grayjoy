@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">Tab Home e pagina iniziale</string>
+    <string name="home_tab_order_description">Riordina le tab. La prima si apre all’avvio dell’app. Spotify mantiene la sua Home musicale.</string>
+    <string name="move_up">Sposta su</string>
+    <string name="move_down">Sposta giù</string>
+    <string name="pinch_zoom">Zoom con due dita in fullscreen</string>
+    <string name="pinch_zoom_description">Ingrandisci e sposta il video con due dita (fino a 3×). Lo zoom segue le dita e si azzera uscendo dal fullscreen o cambiando video.</string>
+    <string name="mobile_quality">Qualità video con i dati mobili</string>
+    <string name="mobile_quality_same">Come la qualità abituale</string>
+    <string name="live_reminders">Promemoria delle dirette</string>
+    <string name="live_reminders_description">Avvisami prima delle dirette programmate trovate nei feed o nelle pagine dei canali. Il risparmio energetico può ritardare le notifiche.</string>
+    <string name="live_reminder_advance">Anticipo del promemoria</string>
+    <string name="live_reminder_minutes">%1$d minuti prima</string>
+    <string name="live_reminder_notification">La diretta sta per iniziare</string>
+    <string name="live_countdown">Inizia tra %1$s</string>
+    <string name="live_waiting">In attesa dell’inizio della diretta…</string>
+    <string name="live_open">Apri diretta</string>
+    <string name="share_from_timestamp">Inizia da %1$s</string>
+</resources>

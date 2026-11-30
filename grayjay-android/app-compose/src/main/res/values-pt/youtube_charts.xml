@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">Música</string>
+    <string name="chart_gaming">Jogos</string>
+    <string name="chart_trailers">Trailers</string>
+    <string name="chart_podcasts">Podcasts</string>
+    <string name="chart_region">País: %1$s</string>
+    <string name="chart_empty">Esta tabela não está disponível de momento. Experimente outra categoria.</string>
+</resources>

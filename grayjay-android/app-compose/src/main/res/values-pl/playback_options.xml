@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">Karty strony głównej i widok początkowy</string>
+    <string name="home_tab_order_description">Zmień kolejność kart. Pierwsza otworzy się po uruchomieniu aplikacji. Spotify zachowuje muzyczną stronę główną.</string>
+    <string name="move_up">Przenieś w górę</string>
+    <string name="move_down">Przenieś w dół</string>
+    <string name="pinch_zoom">Powiększanie dwoma palcami na pełnym ekranie</string>
+    <string name="pinch_zoom_description">Powiększaj i przesuwaj film dwoma palcami (do 3×). Zoom podąża za palcami i resetuje się po wyjściu z pełnego ekranu lub zmianie filmu.</string>
+    <string name="mobile_quality">Jakość wideo przez dane komórkowe</string>
+    <string name="mobile_quality_same">Jak zwykła jakość</string>
+    <string name="live_reminders">Przypomnienia o transmisjach</string>
+    <string name="live_reminders_description">Powiadamiaj przed zaplanowanymi transmisjami znalezionymi w moich kanałach lub ich strumieniach. Oszczędzanie baterii może opóźniać powiadomienia.</string>
+    <string name="live_reminder_advance">Powiadom przed transmisją</string>
+    <string name="live_reminder_minutes">%1$d minut wcześniej</string>
+    <string name="live_reminder_notification">Transmisja wkrótce się rozpocznie</string>
+    <string name="live_countdown">Początek za %1$s</string>
+    <string name="live_waiting">Oczekiwanie na rozpoczęcie transmisji…</string>
+    <string name="live_open">Otwórz transmisję</string>
+    <string name="share_from_timestamp">Rozpocznij od %1$s</string>
+</resources>

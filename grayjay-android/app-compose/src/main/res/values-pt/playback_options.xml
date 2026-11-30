@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">Separadores do início e página inicial</string>
+    <string name="home_tab_order_description">Reordene os separadores. O primeiro abre ao iniciar a aplicação. O Spotify mantém o início musical.</string>
+    <string name="move_up">Mover para cima</string>
+    <string name="move_down">Mover para baixo</string>
+    <string name="pinch_zoom">Zoom com dois dedos em ecrã inteiro</string>
+    <string name="pinch_zoom_description">Amplie e mova o vídeo com dois dedos (até 3×). O zoom segue os dedos e é reposto ao sair do ecrã inteiro ou mudar de vídeo.</string>
+    <string name="mobile_quality">Qualidade de vídeo com dados móveis</string>
+    <string name="mobile_quality_same">Igual à qualidade habitual</string>
+    <string name="live_reminders">Lembretes de transmissões</string>
+    <string name="live_reminders_description">Avisar antes das transmissões agendadas encontradas nos meus feeds ou páginas de canais. A poupança de bateria pode atrasar as notificações.</string>
+    <string name="live_reminder_advance">Avisar antes da transmissão</string>
+    <string name="live_reminder_minutes">%1$d minutos antes</string>
+    <string name="live_reminder_notification">A transmissão começa em breve</string>
+    <string name="live_countdown">Começa dentro de %1$s</string>
+    <string name="live_waiting">A aguardar o início da transmissão…</string>
+    <string name="live_open">Abrir transmissão</string>
+    <string name="share_from_timestamp">Começar em %1$s</string>
+</resources>

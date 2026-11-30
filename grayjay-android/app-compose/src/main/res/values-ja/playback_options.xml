@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">ホームタブと起動時のページ</string>
+    <string name="home_tab_order_description">タブを並べ替えます。アプリ起動時には先頭のタブが開きます。Spotify は音楽ホームを維持します。</string>
+    <string name="move_up">上へ移動</string>
+    <string name="move_down">下へ移動</string>
+    <string name="pinch_zoom">全画面でピンチズーム</string>
+    <string name="pinch_zoom_description">2 本の指で動画を拡大・移動できます（最大 3 倍）。指の位置を中心に拡大し、全画面の終了時や動画の変更時にリセットされます。</string>
+    <string name="mobile_quality">モバイルデータ通信時の画質</string>
+    <string name="mobile_quality_same">通常の画質と同じ</string>
+    <string name="live_reminders">ライブ配信のリマインダー</string>
+    <string name="live_reminders_description">フィードやチャンネルページで見つかった配信予定を開始前に通知します。省電力設定により通知が遅れる場合があります。</string>
+    <string name="live_reminder_advance">配信開始前に通知</string>
+    <string name="live_reminder_minutes">%1$d 分前</string>
+    <string name="live_reminder_notification">ライブ配信がまもなく始まります</string>
+    <string name="live_countdown">開始まで %1$s</string>
+    <string name="live_waiting">配信開始を待っています…</string>
+    <string name="live_open">ライブ配信を開く</string>
+    <string name="share_from_timestamp">%1$s から開始</string>
+</resources>

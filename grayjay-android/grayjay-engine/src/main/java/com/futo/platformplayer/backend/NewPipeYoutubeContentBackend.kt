@@ -27,6 +27,7 @@ import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs
 import org.schabi.newpipe.extractor.comments.CommentsInfo
 import org.schabi.newpipe.extractor.comments.CommentsInfoItem
 import org.schabi.newpipe.extractor.kiosk.KioskInfo
+import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
@@ -97,24 +98,49 @@ class NewPipeYoutubeContentBackend(
         service.suggestionExtractor.suggestionList(query).distinct().take(20)
     }
 
-    suspend fun loadTrending(liveOnly: Boolean = false): GrayjayVideoPage =
+    suspend fun loadLive(): GrayjayVideoPage =
         withContext(Dispatchers.IO) {
-            val extractor = service.kioskList.defaultKioskExtractor
+            val extractor = service.kioskList.getExtractorById("live", null)
             extractor.fetchPage()
             val page = extractor.initialPage
             val items = page.items.filterIsInstance<StreamInfoItem>()
-                .filter { !liveOnly || it.isLiveStream() }
+                .filter { it.isLiveStream() }
             GrayjayVideoPage(
                 videos = items.map { it.toGrayjaySearchItem() },
                 continuationId = registerPager(
                     kind = PagerKind.Kiosk,
                     nextPage = page.nextPage,
                     loader = extractor::getPage,
-                    liveOnly = liveOnly,
+                    liveOnly = true,
                 ),
                 hasMore = Page.isValid(page.nextPage),
             )
         }
+
+    suspend fun loadChart(category: YoutubeChartCategory, countryCode: String): GrayjayVideoPage = withContext(Dispatchers.IO) {
+        require(countryCode.matches(Regex("[A-Z]{2}")))
+        val extractor = service.kioskList.getExtractorById(category.kioskId, null)
+        extractor.forceContentCountry(ContentCountry(countryCode))
+        extractor.fetchPage()
+        val page = extractor.initialPage
+        GrayjayVideoPage(
+            videos = page.items.filterIsInstance<StreamInfoItem>().map { it.toGrayjaySearchItem() },
+            continuationId = registerPager(PagerKind.Kiosk, page.nextPage, extractor::getPage),
+            hasMore = Page.isValid(page.nextPage),
+        )
+    }
+
+    suspend fun loadLegacyTrending(): GrayjayVideoPage = withContext(Dispatchers.IO) {
+        // The default kiosk is Live in current NewPipe, not the deprecated general chart.
+        val extractor = service.kioskList.getExtractorById("Trending", null)
+        extractor.fetchPage()
+        val page = extractor.initialPage
+        GrayjayVideoPage(
+            videos = page.items.filterIsInstance<StreamInfoItem>().map { it.toGrayjaySearchItem() },
+            continuationId = registerPager(PagerKind.Kiosk, page.nextPage, extractor::getPage),
+            hasMore = Page.isValid(page.nextPage),
+        )
+    }
 
     suspend fun loadMoreVideos(continuationId: String): GrayjayVideoPage =
         loadPage(continuationId).toVideoPage()

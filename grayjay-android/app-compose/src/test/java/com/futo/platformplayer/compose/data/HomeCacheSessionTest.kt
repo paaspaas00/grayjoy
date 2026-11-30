@@ -31,4 +31,15 @@ class HomeCacheSessionTest {
         val restored = snapshot.copy(pagerSessionId = null).forPagerSession("engine-1")
         assertNull(restored.pages.getValue(HomeFeedType.ForYou).continuationId)
     }
+
+    @Test fun anotherCategoryOrCountryCannotReuseTheTrendingRows() {
+        val withChart = snapshot.copy(trendingKey = "charts-v1:Music:IT", pages = snapshot.pages +
+            (HomeFeedType.Trending to CachedHomePage(emptyList(), "music-it", false)))
+        assertSame(withChart, withChart.forTrendingKey("charts-v1:Music:IT"))
+        listOf("charts-v1:Gaming:IT", "charts-v1:Music:GB", "").forEach { key ->
+            val restored = withChart.forTrendingKey(key)
+            assertTrue(HomeFeedType.Trending !in restored.pages)
+            assertSame(withChart.pages.getValue(HomeFeedType.ForYou), restored.pages.getValue(HomeFeedType.ForYou))
+        }
+    }
 }

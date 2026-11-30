@@ -92,6 +92,7 @@ data class GrayjayUiState(
     val followingFeedTotal: Int = 0,
     val followingFeedError: String? = null,
     val home: HomeUiState = HomeUiState(),
+    val youtubeChartCategory: com.futo.platformplayer.backend.YoutubeChartCategory = com.futo.platformplayer.backend.YoutubeChartCategory.Gaming,
     val playback: PlaybackUiState = PlaybackUiState(),
     val search: SearchUiState = SearchUiState(),
     val channelDetail: ChannelDetailUiState = ChannelDetailUiState(),

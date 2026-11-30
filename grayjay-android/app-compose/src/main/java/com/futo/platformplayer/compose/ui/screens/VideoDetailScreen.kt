@@ -570,6 +570,7 @@ private fun VideoDetailContent(parameters: VideoDetailParameters): Unit = with(p
                     if (placement.actionsUnderPlayer) {
                         VideoActions(
                             video = video,
+                            playbackPosition = { if (player.currentMediaItem?.mediaId == video.id) player.currentPosition else 0L },
                             download = download,
                             horizontalPadding = 0.dp,
                             onToggleWatchLater = onToggleWatchLater,
@@ -605,6 +606,7 @@ private fun VideoDetailContent(parameters: VideoDetailParameters): Unit = with(p
                     contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
                 ) {
                     videoDetails(
+                        playbackPosition = { if (player.currentMediaItem?.mediaId == video.id) player.currentPosition else 0L },
                         video = video,
                         nowPlaying = nowPlaying,
                         queueVideos = queueVideos,
@@ -663,6 +665,7 @@ private fun VideoDetailContent(parameters: VideoDetailParameters): Unit = with(p
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 videoDetails(
+                    playbackPosition = { if (player.currentMediaItem?.mediaId == video.id) player.currentPosition else 0L },
                     video = video,
                     nowPlaying = nowPlaying,
                     queueVideos = queueVideos,
@@ -965,6 +968,16 @@ internal fun PlayerSurface(
     drawVideoBackground: Boolean = true,
 ) {
     var isTimelineSeeking by remember(video.id) { mutableStateOf(false) }
+    val pinchEnabled = com.futo.platformplayer.compose.rememberPlaybackOptions().pinchZoom && isFullscreen && !video.playbackAudioOnly
+    var videoTransform by remember(video.id, isFullscreen, pinchEnabled) { mutableStateOf(VideoViewportTransform()) }
+    var viewportSize by remember(video.id, isFullscreen) { mutableStateOf(androidx.compose.ui.geometry.Size.Zero) }
+    val twoFingerSession = remember(video.id, isFullscreen) { TwoFingerGestureSession() }
+    val aspectRatio = if (playback.currentVideoId == video.id && (playback.currentVideoWidth ?: 0) > 0 &&
+        (playback.currentVideoHeight ?: 0) > 0) playback.currentVideoWidth!!.toFloat() *
+        player.videoSize.pixelWidthHeightRatio / playback.currentVideoHeight!! else Float.NaN
+    LaunchedEffect(viewportSize, aspectRatio) {
+        videoTransform = videoTransform.constrained(fittedVideoSize(viewportSize, aspectRatio))
+    }
     val frameReady = rememberVideoFrameReady(player, video.id, isFullscreen to video.isDrmProtected)
     val cardMotion = LocalPlayerCardTransition.current
     var transitionFrame by remember(video.id, isFullscreen) { mutableStateOf(
@@ -1070,12 +1083,23 @@ internal fun PlayerSurface(
     Box(
         modifier = modifier
             .then(if (isFullscreen) Modifier.onGloballyPositioned {
+                viewportSize = androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())
                 surfaceHeightPx = it.size.height
                 surfaceOrigin = it.positionInRoot()
             } else Modifier)
             .background(if (drawVideoBackground) Color.Black else Color.Transparent)
             // Seek previews and animated controls must never draw over the Now Playing header.
             .clipToBounds()
+            .fullscreenPinchZoom(pinchEnabled && !controlsLocked && !showSettings, gestureKey = video.id,
+                onGestureStart = {
+                    twoFingerSession.begin()
+                    tapSequence.reset()
+                    setTimelineSeeking(false)
+                    levelGesture.showing = false
+                    if (speedHolding) { speedHolding = false; onSpeedHoldEnd() }
+                }, onGestureEnd = { twoFingerSession.end() }) { change ->
+                videoTransform = videoTransform.transformed(change, aspectRatio)
+            }
             .pointerInput(video.id, isFullscreen) {
                 awaitPointerEventScope {
                     while (true) {
@@ -1114,6 +1138,10 @@ internal fun PlayerSurface(
                 },
                 update = {
                     blurPlayerView = it
+                    it.scaleX = videoTransform.scale
+                    it.scaleY = videoTransform.scale
+                    it.translationX = videoTransform.offset.x
+                    it.translationY = videoTransform.offset.y
                     it.alpha = videoAlpha().coerceIn(0f, 1f) * if (frameReady) 1f else 0f
                     PlayerViewTargets.attach(it, player)
                 },
@@ -1125,6 +1153,10 @@ internal fun PlayerSurface(
         }
         if (!video.playbackAudioOnly && (!frameReady || frameCover.value > .001f)) {
             Box(Modifier.fillMaxSize().graphicsLayer {
+                scaleX = videoTransform.scale
+                scaleY = videoTransform.scale
+                translationX = videoTransform.offset.x
+                translationY = videoTransform.offset.y
                 alpha = videoAlpha() * if (frameReady) frameCover.value else 1f
             }.background(MaterialTheme.colorScheme.surfaceContainerHighest).testTag("video-awaiting-frame")) {
                 val heldFrame = transitionFrame
@@ -1430,6 +1462,7 @@ internal fun PlayerSurface(
             }
 
             PlayerTimelineRow(
+                twoFingerSession = twoFingerSession,
                 seekTouchTargetHeight = seekTouchTargetHeight,
                 video = video,
                 player = player,
@@ -1752,6 +1785,7 @@ internal fun PlayerTimelineRow(
     modifier: Modifier = Modifier,
     seekTouchTargetHeight: androidx.compose.ui.unit.Dp = 48.dp,
     labelColor: Color = Color.White,
+    twoFingerSession: TwoFingerGestureSession? = null,
 ) {
     val touchHeight = if (isFullscreen) seekTouchTargetHeight.coerceAtLeast(48.dp) else 48.dp
     // Grow the input area upwards; retain the existing visible track, thumb and label baseline.
@@ -1772,8 +1806,16 @@ internal fun PlayerTimelineRow(
     }
     var seekProgress by rememberSaveable(video.id) { mutableFloatStateOf(0f) }
     var isSeeking by remember(video.id) { mutableStateOf(false) }
+    var seekGeneration by remember(video.id) { mutableLongStateOf(0L) }
+    val gestureGeneration = twoFingerSession?.generation ?: 0L
     var pendingSeekPositionMs by remember(video.id) { mutableStateOf<Long?>(null) }
     var storyboardUnavailable by remember(video.id, video.storyboard) { mutableStateOf(false) }
+    LaunchedEffect(gestureGeneration) {
+        if (isSeeking && seekGeneration != gestureGeneration) {
+            isSeeking = false
+            onSeekingChanged(false)
+        }
+    }
 
     LaunchedEffect(player, video.id, remotePositionMs != null) {
         if (remotePositionMs == null) {
@@ -1877,13 +1919,20 @@ internal fun PlayerTimelineRow(
                 value = displayedProgress,
                 enabled = seekEnabled,
                 onValueChange = {
+                    if (twoFingerSession?.active == true) return@Slider
                     if (!isSeeking) {
+                        seekGeneration = twoFingerSession?.generation ?: 0L
                         isSeeking = true
                         onSeekingChanged(true)
                     }
                     seekProgress = it
                 },
                 onValueChangeFinished = {
+                    if (twoFingerSession != null && (twoFingerSession.active || seekGeneration != twoFingerSession.generation)) {
+                        isSeeking = false
+                        onSeekingChanged(false)
+                        return@Slider
+                    }
                     if (!isSeeking) return@Slider
                     val targetPositionMs = seekPreviewPositionMs(durationMs, seekProgress)
                     pendingSeekPositionMs = targetPositionMs
@@ -2741,6 +2790,7 @@ private fun PlayerSelectionRow(
 }
 
 private fun LazyListScope.videoDetails(
+    playbackPosition: () -> Long,
     video: VideoUiModel,
     download: DownloadUiModel?,
     nowPlaying: NowPlayingUiState,
@@ -2791,6 +2841,7 @@ private fun LazyListScope.videoDetails(
         item(key = "detail-actions") {
             VideoActions(
                 video = video,
+                playbackPosition = playbackPosition,
                 download = download,
                 horizontalPadding = horizontalPadding,
                 onToggleWatchLater = onToggleWatchLater,
@@ -3034,6 +3085,7 @@ internal fun lazyVideoItemKey(prefix: String, index: Int, videoId: String): Stri
 @Composable
 private fun VideoActions(
     video: VideoUiModel,
+    playbackPosition: () -> Long,
     download: DownloadUiModel?,
     horizontalPadding: androidx.compose.ui.unit.Dp,
     onToggleWatchLater: () -> Unit,
@@ -3048,6 +3100,11 @@ private fun VideoActions(
 ) {
     val context = LocalContext.current
     var showDownloadOptions by rememberSaveable(video.id) { mutableStateOf(false) }
+    var showShareOptions by remember(video.id) { mutableStateOf(false) }
+    if (showShareOptions) {
+        ShareTimestampDialog(video, playbackPosition(),
+            onDismiss = { showShareOptions = false })
+    }
     Row(
         modifier = Modifier
             .horizontalScroll(rememberScrollState()).helpAnchor("player-actions")
@@ -3093,7 +3150,7 @@ private fun VideoActions(
         NowPlayingActionButton(
             icon = Icons.Outlined.Share,
             label = stringResource(R.string.share),
-            onClick = { shareVideo(context, video) },
+            onClick = { if (video.sourceId.equals("youtube", true)) showShareOptions = true else shareVideo(context, video) },
             modifier = Modifier.testTag("share-video"),
             iconContentDescription = stringResource(R.string.share_video),
         )
@@ -3807,8 +3864,9 @@ private fun SectionMessage(title: String, body: String, modifier: Modifier = Mod
 }
 
 
-private fun shareVideo(context: Context, video: VideoUiModel) {
-    val url = video.shareUrl.ifBlank { video.contentUrl.ifBlank { video.id } }
+private fun shareVideo(context: Context, video: VideoUiModel, positionMs: Long? = null) {
+    val originalUrl = video.shareUrl.ifBlank { video.contentUrl.ifBlank { video.id } }
+    val url = positionMs?.let { com.futo.platformplayer.compose.youtubeTimestampLink(originalUrl, it) } ?: originalUrl
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_SUBJECT, video.title)
@@ -3816,6 +3874,22 @@ private fun shareVideo(context: Context, video: VideoUiModel) {
     }
     context.startActivity(Intent.createChooser(intent, com.futo.platformplayer.compose.ui.musicProfileString(
         context.resources, R.string.share_video, video.sourceId.equals("spotify", true))))
+}
+
+@Composable
+internal fun ShareTimestampDialog(video: VideoUiModel, positionMs: Long, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val capturedPosition = remember(video.id) { positionMs.coerceAtLeast(0L) }
+    var timestamp by remember(video.id) { mutableStateOf(false) }
+    androidx.compose.material3.AlertDialog(onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.share_video)) },
+        text = { Row(Modifier.fillMaxWidth().clickable { timestamp = !timestamp }, verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.Checkbox(timestamp, { timestamp = it })
+            Text(stringResource(R.string.share_from_timestamp, formatPlaybackTime(capturedPosition)))
+        } },
+        confirmButton = { TextButton(onClick = { onDismiss(); shareVideo(context, video, capturedPosition.takeIf { timestamp }) }) {
+            Text(stringResource(R.string.share))
+        } }, dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } })
 }
 
 private fun formatPlaybackTime(milliseconds: Long): String {

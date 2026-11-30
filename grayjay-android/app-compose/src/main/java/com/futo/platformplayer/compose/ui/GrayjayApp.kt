@@ -494,6 +494,8 @@ private data class SourcePresentation(
     val home: HomeUiState,
     val recentPlaylists: List<PlaylistUiModel>,
     val onHomeFeedSelected: (HomeFeedType) -> Unit,
+    val youtubeChartCategory: com.futo.platformplayer.backend.YoutubeChartCategory,
+    val onYoutubeChartCategorySelected: (com.futo.platformplayer.backend.YoutubeChartCategory) -> Unit,
     val onHomeBrowseTabSelected: (String, String) -> Unit,
     val onHomeBrowseOptionSelected: (String, String, String) -> Unit,
     val onRefreshHome: () -> Unit,
@@ -1562,6 +1564,8 @@ private fun GrayjayAppContent(
                 .distinctBy(PlaylistUiModel::id).take(5)
         },
         onHomeFeedSelected = actions.onHomeFeedSelected,
+        youtubeChartCategory = uiState.youtubeChartCategory,
+        onYoutubeChartCategorySelected = actions.onYoutubeChartCategorySelected,
         onHomeBrowseTabSelected = actions.onHomeBrowseTabSelected,
         onHomeBrowseOptionSelected = actions.onHomeBrowseOptionSelected,
         onRefreshHome = actions.onRefreshHome,
@@ -2028,12 +2032,19 @@ private fun GrayjayAppContent(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(dialog.title, style = MaterialTheme.typography.titleMedium)
+                    if (dialog.scheduledStartAtMs > 0L) ScheduledLiveCountdown(dialog.scheduledStartAtMs) {
+                        actions.onDismissVideoOpenDialog()
+                        actions.onOpenVideo(dialog.videoId)
+                    }
                     Text(dialog.message)
                 }
             },
             confirmButton = {
-                TextButton(onClick = actions.onDismissVideoOpenDialog) {
-                    Text(stringResource(R.string.ok))
+                TextButton(onClick = {
+                    actions.onDismissVideoOpenDialog()
+                    if (dialog.scheduledStartAtMs in 1..System.currentTimeMillis()) actions.onOpenVideo(dialog.videoId)
+                }) {
+                    Text(stringResource(if (dialog.scheduledStartAtMs in 1..System.currentTimeMillis()) R.string.live_open else R.string.ok))
                 }
             },
         )
@@ -2059,6 +2070,15 @@ private fun GrayjayAppContent(
         HelpBubble(help, ready)
     }
     com.futo.platformplayer.compose.diagnostics.PreviousCrashPrompt()
+    LaunchedEffect(uiState.activeProfileId, uiState.privateSessionEnabled, uiState.home.videos,
+        uiState.followingVideos, uiState.channelDetail.videos, uiState.channelDetail.liveStreams,
+        uiState.remotePlaylistDetail.videos, uiState.search.videos) {
+        if (!uiState.privateSessionEnabled) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.futo.platformplayer.compose.background.LiveReminders.observe(context, uiState.activeProfileId,
+                uiState.home.videos + uiState.followingVideos + uiState.channelDetail.videos +
+                    uiState.channelDetail.liveStreams + uiState.remotePlaylistDetail.videos + uiState.search.videos)
+        }
+    }
 }
 
 internal fun isExplicitShort(video: VideoUiModel): Boolean = video.isShort ||
@@ -2853,6 +2873,8 @@ private fun GrayjayScaffold(
                         onCancelUpdateDownload = playback.onCancelUpdateDownload,
                         onHydrateVideoMetadata = playback.onHydrateVideoMetadata,
                         onFeedSelected = sourcePresentation.onHomeFeedSelected,
+                        chartCategory = sourcePresentation.youtubeChartCategory,
+                        onChartCategorySelected = sourcePresentation.onYoutubeChartCategorySelected,
                         onBrowseTabSelected = sourcePresentation.onHomeBrowseTabSelected,
                         onBrowseOptionSelected = sourcePresentation.onHomeBrowseOptionSelected,
                         onRefresh = sourcePresentation.onRefreshHome,

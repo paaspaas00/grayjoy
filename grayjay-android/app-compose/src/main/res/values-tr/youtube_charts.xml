@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">Müzik</string>
+    <string name="chart_gaming">Oyunlar</string>
+    <string name="chart_trailers">Fragmanlar</string>
+    <string name="chart_podcasts">Podcast’ler</string>
+    <string name="chart_region">Ülke: %1$s</string>
+    <string name="chart_empty">Bu liste şu anda kullanılamıyor. Başka bir kategori deneyin.</string>
+</resources>

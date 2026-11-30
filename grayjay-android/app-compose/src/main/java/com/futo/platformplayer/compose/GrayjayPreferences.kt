@@ -41,6 +41,10 @@ internal class GrayjayPreferences(context: Context, profileId: String = "main") 
             preferences.edit().putBoolean(KEY_DYNAMIC_COLORS, value).apply()
         }
 
+    var youtubeChartCategory: com.futo.platformplayer.backend.YoutubeChartCategory
+        get() = com.futo.platformplayer.backend.YoutubeChartCategory.fromName(preferences.getString("youtube_chart_category", null))
+        set(value) { preferences.edit().putString("youtube_chart_category", value.name).apply() }
+
     var themeMode: ThemeMode
         get() = runCatching {
             ThemeMode.valueOf(preferences.getString(KEY_THEME_MODE, defaultThemeMode.name).orEmpty())

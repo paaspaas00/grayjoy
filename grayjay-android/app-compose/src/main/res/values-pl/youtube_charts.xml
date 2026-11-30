@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">Muzyka</string>
+    <string name="chart_gaming">Gry</string>
+    <string name="chart_trailers">Zwiastuny</string>
+    <string name="chart_podcasts">Podcasty</string>
+    <string name="chart_region">Kraj: %1$s</string>
+    <string name="chart_empty">Ten ranking jest obecnie niedostępny. Wybierz inną kategorię.</string>
+</resources>

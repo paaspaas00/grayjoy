@@ -1,0 +1,8 @@
+<resources>
+    <string name="chart_music">音乐</string>
+    <string name="chart_gaming">游戏</string>
+    <string name="chart_trailers">预告片</string>
+    <string name="chart_podcasts">播客</string>
+    <string name="chart_region">国家/地区：%1$s</string>
+    <string name="chart_empty">此排行榜目前不可用。请尝试其他类别。</string>
+</resources>

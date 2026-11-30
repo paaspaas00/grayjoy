@@ -28,6 +28,7 @@ class GrayjayAppActions {
     var onLoadChannel: (ChannelUiModel) -> Unit = { _ -> }
     var onChannelTabSelected: (ChannelContentTab) -> Unit = {}
     var onHomeFeedSelected: (HomeFeedType) -> Unit = { _ -> }
+    var onYoutubeChartCategorySelected: (com.futo.platformplayer.backend.YoutubeChartCategory) -> Unit = {}
     var onHomeBrowseTabSelected: (String, String) -> Unit = { _, _ -> }
     var onHomeBrowseOptionSelected: (String, String, String) -> Unit = { _, _, _ -> }
     var onRefreshHome: () -> Unit = {}

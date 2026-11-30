@@ -1049,6 +1049,15 @@ class GrayjayPluginBackend(
         ).toVideoPage()
     }
 
+    suspend fun legacyYoutubeTrending(endpoint: PluginEndpoint, pageSize: Int = 30): GrayjayVideoPage =
+        withContext(Dispatchers.IO) {
+            require(endpoint.pluginId == YOUTUBE_PLUGIN_ID)
+            val plugin = getOrLoad("youtube", endpoint)
+            val pager = plugin.getLegacyTrending()
+            readNewSession(PagerSession(PagerContentKind.Videos,
+                listOf(SourcePagerSession("youtube", plugin.id, pager))), pageSize).toVideoPage()
+        }
+
     suspend fun subscriptionFeed(
         channels: List<GrayjayChannelRequest>,
         enabledSources: Map<String, PluginEndpoint>,
@@ -2752,7 +2761,11 @@ class GrayjayPluginBackend(
                 auth = auth,
                 flags = listOf(SourcePluginDescriptor.FLAG_EMBEDDED),
                 settings = youtubeAuthenticatedSettings(loadPluginSettings(config.id, currentProfile.second),
-                    authenticatedYoutubePlayback && config.id == YOUTUBE_PLUGIN_ID && auth != null),
+                    authenticatedYoutubePlayback && config.id == YOUTUBE_PLUGIN_ID && auth != null).apply {
+                    // For You must remain the account's Home, including an honestly empty Home
+                    // when watch history is disabled. Charts have their own dedicated tab.
+                    if (config.id == YOUTUBE_PLUGIN_ID) put("fallback_home_trending", "false")
+                },
             )
             val runtimeScript = scriptText.withComposeCompatibility(endpoint.pluginId).let {
                 if (authenticatedYoutubePlayback && config.id == YOUTUBE_PLUGIN_ID && auth != null) it.withAuthenticatedYoutubeSearch() else it

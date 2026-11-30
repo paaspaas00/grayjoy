@@ -1,0 +1,19 @@
+<resources>
+    <string name="home_tab_order">Вкладки главной и начальная страница</string>
+    <string name="home_tab_order_description">Измените порядок вкладок. Первая открывается при запуске приложения. В Spotify останется музыкальная главная.</string>
+    <string name="move_up">Переместить вверх</string>
+    <string name="move_down">Переместить вниз</string>
+    <string name="pinch_zoom">Масштабирование двумя пальцами на весь экран</string>
+    <string name="pinch_zoom_description">Увеличивайте и перемещайте видео двумя пальцами (до 3×). Масштабирование следует за пальцами и сбрасывается при выходе из полноэкранного режима или смене видео.</string>
+    <string name="mobile_quality">Качество видео в мобильной сети</string>
+    <string name="mobile_quality_same">Как обычное качество</string>
+    <string name="live_reminders">Напоминания о трансляциях</string>
+    <string name="live_reminders_description">Уведомлять перед запланированными эфирами, найденными в лентах или на страницах каналов. Энергосбережение может задерживать уведомления.</string>
+    <string name="live_reminder_advance">Уведомлять до начала эфира</string>
+    <string name="live_reminder_minutes">За %1$d мин.</string>
+    <string name="live_reminder_notification">Трансляция скоро начнётся</string>
+    <string name="live_countdown">Начало через %1$s</string>
+    <string name="live_waiting">Ожидание начала трансляции…</string>
+    <string name="live_open">Открыть трансляцию</string>
+    <string name="share_from_timestamp">Начать с %1$s</string>
+</resources>
