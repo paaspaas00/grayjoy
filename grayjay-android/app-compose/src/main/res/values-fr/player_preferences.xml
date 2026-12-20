@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">Paramètres</string>
+    <string name="preferences_find">Rechercher un paramètre</string>
+    <string name="gesture_heading">Gestes en plein écran</string>
+    <string name="audio_heading">Audio</string>
+    <string name="recognition_silent">Aucun son détecté. Vérifiez le micro ou rapprochez-vous de la musique.</string>
+    <string name="library_recent_playlists">Écoutées récemment</string>
+    <string-array name="opening_messages">
+        <item>Préparation de la lecture…</item>
+        <item>Chargement de la vidéo…</item>
+        <item>Vérification du flux…</item>
+        <item>Préparation du lecteur…</item>
+        <item>Encore un instant…</item>
+    </string-array>
+</resources>

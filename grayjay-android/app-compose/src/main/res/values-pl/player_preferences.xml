@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">Ustawienia</string>
+    <string name="preferences_find">Wyszukaj ustawienie</string>
+    <string name="gesture_heading">Gesty pełnoekranowe</string>
+    <string name="audio_heading">Dźwięk</string>
+    <string name="recognition_silent">Brak dźwięku. Sprawdź mikrofon lub zbliż się do muzyki.</string>
+    <string name="library_recent_playlists">Ostatnio odtwarzane</string>
+    <string-array name="opening_messages">
+        <item>Przygotowywanie odtwarzania…</item>
+        <item>Wczytywanie filmu…</item>
+        <item>Sprawdzanie strumienia…</item>
+        <item>Przygotowywanie odtwarzacza…</item>
+        <item>Jeszcze chwila…</item>
+    </string-array>
+</resources>

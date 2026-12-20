@@ -564,11 +564,12 @@ fun ChannelDetailScreen(
                     .padding(vertical = if (compactLayout || searchMode) 0.dp else if (performance.compactContent) 4.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(if (compactLayout) 4.dp else 8.dp),
             ) {
+                val highlight = rememberTabHighlight()
                 if (compactLayout) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(highlight.strip(Modifier.weight(1f).horizontalScroll(rememberScrollState())), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             tabs.forEach { tab ->
-                                AdaptiveFilterChip(selected = detail.selectedTab == tab, onClick = { selectTab(tab) },
+                                AdaptiveFilterChip(highlight = highlight, tabKey = tab, selected = detail.selectedTab == tab, onClick = { selectTab(tab) },
                                     label = { Text(stringResource(tab.labelRes)) }, modifier = Modifier.testTag("channel-tab-${tab.name.lowercase()}"))
                             }
                         }
@@ -579,13 +580,12 @@ fun ChannelDetailScreen(
                     searchField(Modifier.fillMaxWidth())
                 } else {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
+                    modifier = highlight.strip(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     tabs.forEach { tab ->
                         AdaptiveFilterChip(
+                            highlight = highlight, tabKey = tab,
                             selected = detail.selectedTab == tab,
                             onClick = { selectTab(tab) },
                             label = { Text(stringResource(tab.labelRes)) },

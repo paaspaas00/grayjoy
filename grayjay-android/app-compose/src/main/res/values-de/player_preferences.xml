@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">Einstellungen</string>
+    <string name="preferences_find">Einstellung suchen</string>
+    <string name="gesture_heading">Vollbildgesten</string>
+    <string name="audio_heading">Audio</string>
+    <string name="recognition_silent">Kein Ton erkannt. Prüfe das Mikrofon oder gehe näher zur Musik.</string>
+    <string name="library_recent_playlists">Zuletzt abgespielt</string>
+    <string-array name="opening_messages">
+        <item>Wiedergabe wird vorbereitet…</item>
+        <item>Video wird geladen…</item>
+        <item>Stream wird geprüft…</item>
+        <item>Player wird vorbereitet…</item>
+        <item>Einen Moment noch…</item>
+    </string-array>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">カスタマイズ</string>
+    <string name="pref_home">ホームとコンテンツ</string>
+    <string name="pref_data">ダウンロードとバックアップ</string>
+    <string name="pref_theme">テーマ</string>
+    <string name="pref_intro_look">言語、色、操作ボタンの配置を選べます。</string>
+    <string name="pref_intro_home">起動時の画面と新着コンテンツの確認方法を選べます。</string>
+    <string name="pref_intro_player">再生速度や再生終了後の動作を設定します。</string>
+    <string name="pref_intro_gestures">2 本の指でズーム。左側を上下にスワイプして明るさを、右側で音量を調整します。</string>
+    <string name="pref_intro_quality">モバイル回線で解像度を下げると通信量を節約できます。</string>
+    <string name="pref_intro_audio">音声の言語を選んで音量を調整します。</string>
+    <string name="pref_intro_connections">音楽の認識、音声操作、パソコンの接続を設定します。</string>
+    <string name="pref_intro_privacy">端末に記憶する内容や保存する診断データを選べます。</string>
+    <string name="pref_intro_data">空き容量を管理し、ライブラリを他の端末に移せます。</string>
+    <string name="pref_hint_autoplay">プレイリストを変更せずに次の YouTube のおすすめを再生します。</string>
+    <string name="pref_hint_speed">1× が通常の速度です。小さい値で遅く、大きい値で速くなります。</string>
+    <string name="pref_hint_resolution">解像度が高いほど細部が鮮明になりますが、通信量が増えます。</string>
+    <string name="pref_hint_bitrate">データセーバーは利用できる場合に低いビットレートを使います。</string>
+    <string name="pref_hint_language">対応する音声トラックがある場合、この言語を使います。</string>
+    <string name="pref_hint_titles">元のタイトルと利用可能な翻訳のどちらを表示するか選びます。</string>
+    <string name="pref_hint_fetch">完全モードは各チャンネルのページを確認するため時間がかかります。</string>
+    <string name="pref_hint_backend">YouTube の再生で最初に試すエンジンを選びます。</string>
+</resources>

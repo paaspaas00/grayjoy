@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">설정</string>
+    <string name="preferences_find">설정 검색</string>
+    <string name="gesture_heading">전체 화면 제스처</string>
+    <string name="audio_heading">오디오</string>
+    <string name="recognition_silent">소리가 감지되지 않습니다. 마이크를 확인하거나 음악에 가까이 가세요.</string>
+    <string name="library_recent_playlists">최근 재생한 항목</string>
+    <string-array name="opening_messages">
+        <item>재생 준비 중…</item>
+        <item>동영상 불러오는 중…</item>
+        <item>스트림 확인 중…</item>
+        <item>플레이어 준비 중…</item>
+        <item>잠시만 기다려 주세요…</item>
+    </string-array>
+</resources>

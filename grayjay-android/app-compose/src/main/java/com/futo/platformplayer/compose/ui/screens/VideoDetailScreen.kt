@@ -449,7 +449,11 @@ private fun VideoDetailContent(parameters: VideoDetailParameters): Unit = with(p
             thumbnailUrl = video.authorThumbnailUrl,
         )
     }
-    val displayedCreatorChannel = creatorChannel ?: fallbackCreatorChannel
+    val channel = creatorChannel ?: fallbackCreatorChannel
+    val knownAvatar = com.futo.platformplayer.compose.ui.LocalChannelArtworkIndex.current.find(video)
+        ?: video.authorThumbnailUrl
+    val displayedCreatorChannel = if (channel.thumbnailUrl.isBlank() && knownAvatar.isNotBlank())
+        channel.copy(thumbnailUrl = knownAvatar) else channel
     val creatorSheet = LocalCreatorSheet.current
     if (showCreatorSheet && creatorSheet != null) LaunchedEffect(showCreatorSheet) {
         creatorSheet.show(displayedCreatorChannel, nowPlaying.isFollowing, onToggleFollowing) { onCreatorClick(displayedCreatorChannel) }
@@ -491,6 +495,7 @@ private fun VideoDetailContent(parameters: VideoDetailParameters): Unit = with(p
             player = player,
             playback = playback,
             isLoading = nowPlaying.isLoadingPlayback || playback.isBuffering,
+            opening = nowPlaying.isLoadingPlayback,
             isFullscreen = false,
             canGoPrevious = canGoPrevious,
             canGoNext = canGoNext,
@@ -866,6 +871,7 @@ fun FullscreenPlayerScreen(
                 player = player,
                 playback = playback,
                 isLoading = isLoadingPlayback || playback.isBuffering,
+                opening = isLoadingPlayback,
                 isFullscreen = true,
                 isPortraitFullscreen = portraitFullscreen,
                 canGoPrevious = canGoPrevious,
@@ -966,6 +972,7 @@ internal fun PlayerSurface(
     onResumeFromHistory: () -> Unit = {},
     videoAlpha: () -> Float = { 1f },
     drawVideoBackground: Boolean = true,
+    opening: Boolean = false,
 ) {
     var isTimelineSeeking by remember(video.id) { mutableStateOf(false) }
     val pinchEnabled = com.futo.platformplayer.compose.rememberPlaybackOptions().pinchZoom && isFullscreen && !video.playbackAudioOnly
@@ -1202,7 +1209,7 @@ internal fun PlayerSurface(
                 .fillMaxSize()
                 .graphicsLayer { alpha = controlsAlpha.coerceIn(0f, 1f) },
         ) {
-        if (isLoading && playback.errorMessage == null) {
+        if (isLoading && !opening && playback.errorMessage == null) {
             CircularProgressIndicator(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -1281,6 +1288,7 @@ internal fun PlayerSurface(
             }
         }
 
+        val openingVisibility = rememberOpeningVisibility(video.id, opening && playback.errorMessage == null && !controlsLocked)
         if (controlsAreDrawn) {
             Box(
                 modifier = Modifier
@@ -1461,7 +1469,7 @@ internal fun PlayerSurface(
                 }
             }
 
-            PlayerTimelineRow(
+            if (openingVisibility.timelineAvailable) PlayerTimelineRow(
                 twoFingerSession = twoFingerSession,
                 seekTouchTargetHeight = seekTouchTargetHeight,
                 video = video,
@@ -1490,6 +1498,9 @@ internal fun PlayerSurface(
             }
         }
 
+        OpeningStatus(openingVisibility, Modifier
+            .align(Alignment.BottomCenter).fillMaxWidth().then(if (isFullscreen) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
+            .padding(bottom = if (isFullscreen && isPortraitFullscreen) 34.dp else if (isFullscreen) 10.dp else 0.dp))
         if (controlsLocked && controlsVisible) {
             Surface(
                 modifier = Modifier
@@ -3544,9 +3555,15 @@ private fun CreatorCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val artwork = com.futo.platformplayer.compose.ui.LocalChannelArtworkIndex.current.find(video) ?: video.authorThumbnailUrl
+            val hydrate = com.futo.platformplayer.compose.ui.LocalChannelArtworkRequest.current
+            LaunchedEffect(video.id, video.authorUrl, video.channelId, artwork) {
+                if (artwork.isBlank()) hydrate(video.id, null)
+            }
             ChannelAvatarImage(
                 name = video.creator,
-                thumbnailUrl = video.authorThumbnailUrl,
+                thumbnailUrl = artwork,
+                onLoadFailure = { hydrate(video.id, artwork) },
                 modifier = Modifier.size(if (lean) 36.dp else 48.dp),
             )
             Column(Modifier.weight(1f)) {

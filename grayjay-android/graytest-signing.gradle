@@ -1,0 +1,30 @@
+// Only the isolated grayTEST builds use this identity. Never auto-generate a replacement:
+// Android cannot update an existing installation when its signing certificate changes.
+if (providers.gradleProperty('GRAYJOY_DEBUG_APPLICATION_ID_SUFFIX').orNull == '.graytest') {
+    def location = providers.gradleProperty('GRAYTEST_SIGNING_DIR')
+        .getOrElse(new File(System.getProperty('user.home'), '.grayjoy/graytest').absolutePath)
+    def directory = rootProject.file(location)
+    def store = new File(directory, 'graytest.p12')
+    def passwordFile = new File(directory, 'store.pass')
+    def pin = new File(directory, 'graytest.sha256')
+    if (![store, passwordFile, pin].every { it.isFile() }) {
+        throw new GradleException("Missing grayTEST signing files in ${directory}. Restore the original backup before building.")
+    }
+    def password = passwordFile.getText('UTF-8').trim()
+    def keys = java.security.KeyStore.getInstance('PKCS12')
+    store.withInputStream { keys.load(it, password.toCharArray()) }
+    def cert = keys.getCertificate('graytest')
+    if (!keys.isKeyEntry('graytest') || cert == null ||
+            !java.security.MessageDigest.getInstance('SHA-256').digest(cert.encoded)
+                    .encodeHex().toString().equalsIgnoreCase(pin.getText('UTF-8').trim())) {
+        throw new GradleException('Unexpected grayTEST certificate. Restore the original signing key.')
+    }
+    def signing = android.signingConfigs.create('graytestLocal') {
+        storeFile store
+        storeType 'PKCS12'
+        storePassword password
+        keyAlias 'graytest'
+        keyPassword password
+    }
+    android.buildTypes.debug.signingConfig = signing
+}

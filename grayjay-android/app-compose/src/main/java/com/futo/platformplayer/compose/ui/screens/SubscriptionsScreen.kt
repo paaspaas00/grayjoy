@@ -65,6 +65,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import com.futo.platformplayer.compose.ui.sourcePluralStringResource as pluralStringResource
 import com.futo.platformplayer.compose.ui.sourceStringResource as stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -200,6 +202,16 @@ fun SubscriptionsScreen(
         isManaging = false
     }
 
+    // A refresh already has a stable result, even if it is an empty list.
+    val initialLoad = completeFeedLoading && !completeFeedLoaded && followedVideos.isEmpty() &&
+        completeFeedTotal > 0 && selectedUploadChannelId == null && completeFeedError == null
+    var showInitialRows by remember(initialLoad) { mutableStateOf(false) }
+    LaunchedEffect(initialLoad) {
+        if (initialLoad) {
+            kotlinx.coroutines.delay(250L)
+            showInitialRows = true
+        }
+    }
     LaunchedEffect(completeFeedLoaded, completeFeedLoading, completeFeedError) {
         if (!completeFeedLoaded && !completeFeedLoading && completeFeedError == null) {
             onRequestCompleteFeed()
@@ -311,24 +323,13 @@ fun SubscriptionsScreen(
                         onOpenFilter = { showUploadChannelFilter = true },
                         onCancelSelection = ::leaveVideoSelectionMode,
                         refreshing = completeFeedLoading,
+                        completed = completeFeedCompleted,
+                        total = completeFeedTotal,
                         onRefresh = onRefresh,
                     )
                 }
-                if (completeFeedLoading) {
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (completeFeedTotal > 0) {
-                                Text(
-                                    "$completeFeedCompleted/$completeFeedTotal",
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.labelLarge,
-                                )
-                            }
-                            if (followedVideos.isEmpty()) {
-                                VideoListSkeleton(count = 4, modifier = Modifier.fillMaxWidth())
-                            }
-                        }
-                    }
+                if (showInitialRows) {
+                    item { VideoListSkeleton(count = 4, modifier = Modifier.fillMaxWidth()) }
                 }
                 completeFeedError?.let { error ->
                     item {
@@ -491,6 +492,8 @@ private fun UploadsHeading(
     onOpenFilter: () -> Unit,
     onCancelSelection: () -> Unit,
     refreshing: Boolean,
+    completed: Int,
+    total: Int,
     onRefresh: () -> Unit,
 ) {
     Row(
@@ -515,8 +518,15 @@ private fun UploadsHeading(
                 enabled = !refreshing,
                 modifier = Modifier.testTag("subscriptions-refresh"),
             ) {
-                if (refreshing) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.refresh_following_videos))
+                when {
+                    !refreshing -> Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.refresh_following_videos))
+                    completed > 0 && total > 0 -> CircularProgressIndicator(
+                        progress = { completed.coerceAtMost(total).toFloat() / total },
+                        modifier = Modifier.size(22.dp).semantics { stateDescription = "$completed/$total" },
+                        strokeWidth = 2.dp,
+                    )
+                    else -> CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                }
             }
             AdaptiveFilterChip(
                 selected = selectedChannel != null,

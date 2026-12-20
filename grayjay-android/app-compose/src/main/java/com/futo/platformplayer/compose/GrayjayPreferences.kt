@@ -154,8 +154,9 @@ internal class GrayjayPreferences(context: Context, profileId: String = "main") 
     fun setVideoSponsorBlockOverride(videoId: String, rule: SponsorBlockRule?) =
         setSponsorBlockRuleEntry(KEY_VIDEO_SPONSORBLOCK_OVERRIDES, videoId, rule)
 
+    val hasVideoQualityChoice: Boolean get() = preferences.contains(KEY_PREFERRED_VIDEO_QUALITY)
     var preferredVideoQuality: Int
-        get() = preferences.getInt(KEY_PREFERRED_VIDEO_QUALITY, 0)
+        get() = preferences.getInt(KEY_PREFERRED_VIDEO_QUALITY, 1080)
         set(value) {
             preferences.edit().putInt(KEY_PREFERRED_VIDEO_QUALITY, value.coerceAtLeast(0)).apply()
         }

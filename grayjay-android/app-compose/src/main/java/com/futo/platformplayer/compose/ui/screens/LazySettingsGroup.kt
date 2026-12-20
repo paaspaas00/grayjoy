@@ -4,19 +4,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.CornerSize
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import com.futo.platformplayer.compose.ui.sourceStringResource as stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.futo.platformplayer.compose.rememberDevicePerformanceProfile
 
 internal class SettingsGroupScope {
     internal data class Row(val key: String, val type: String, val content: @Composable () -> Unit)
@@ -39,30 +35,23 @@ internal fun LazyListScope.settingsGroup(
     if (titleRes != null) item(key = "$key-heading", contentType = "settings-heading") {
         Text(
             settingsHighlightedText(stringResource(titleRes)),
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp),
-            color = MaterialTheme.colorScheme.primary,
-            style = if (compactUi()) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 14.dp),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleSmall,
         )
     }
     rows.forEachIndexed { index, row ->
         item(key = row.key, contentType = row.type) {
-            val lowEnd = rememberDevicePerformanceProfile().isLowEnd
-            val corner = CornerSize(0.dp)
-            val shape = MaterialTheme.shapes.medium.copy(
-                topStart = if (index == 0) MaterialTheme.shapes.medium.topStart else corner,
-                topEnd = if (index == 0) MaterialTheme.shapes.medium.topEnd else corner,
-                bottomStart = if (index == rows.lastIndex) MaterialTheme.shapes.medium.bottomStart else corner,
-                bottomEnd = if (index == rows.lastIndex) MaterialTheme.shapes.medium.bottomEnd else corner,
-            )
+            val top = if (index == 0) 20.dp else 4.dp
+            val bottom = if (index == rows.lastIndex) 20.dp else 4.dp
+            val shape = RoundedCornerShape(top, top, bottom, bottom)
             Surface(
-                modifier = Modifier.fillMaxWidth().padding(bottom = if (index == rows.lastIndex) gap else 0.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = if (index == rows.lastIndex) gap else 2.dp),
                 shape = shape,
-                color = if (compactUi() || lowEnd) CardDefaults.cardColors().containerColor
-                    else MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
             ) {
                 Column {
                     row.content()
-                    if (index != rows.lastIndex) HorizontalDivider()
                 }
             }
         }

@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">Персонализация</string>
+    <string name="pref_home">Главная и контент</string>
+    <string name="pref_data">Загрузки и резервные копии</string>
+    <string name="pref_theme">Тема</string>
+    <string name="pref_intro_look">Выберите язык, цвета и расположение кнопок.</string>
+    <string name="pref_intro_home">Настройте стартовый экран и отслеживание новых публикаций.</string>
+    <string name="pref_intro_player">Выберите скорость и действие после окончания воспроизведения.</string>
+    <string name="pref_intro_gestures">Масштабируйте двумя пальцами. Проведите вверх или вниз слева для яркости и справа для громкости.</string>
+    <string name="pref_intro_quality">Уменьшите разрешение в мобильной сети для экономии трафика.</string>
+    <string name="pref_intro_audio">Выберите язык аудиодорожки и настройте громкость.</string>
+    <string name="pref_intro_connections">Распознавайте музыку, используйте голосовые команды или подключите компьютер.</string>
+    <string name="pref_intro_privacy">Выберите, что запоминать на устройстве и какие данные диагностики хранить.</string>
+    <string name="pref_intro_data">Управляйте памятью и переносите библиотеку между устройствами.</string>
+    <string name="pref_hint_autoplay">Воспроизвести следующую рекомендацию YouTube, не изменяя плейлисты.</string>
+    <string name="pref_hint_speed">1× — обычная скорость. Меньшее значение замедляет воспроизведение, большее — ускоряет.</string>
+    <string name="pref_hint_resolution">Высокое разрешение даёт больше деталей, но расходует больше трафика.</string>
+    <string name="pref_hint_bitrate">Экономия трафика выбирает меньший битрейт, если он доступен.</string>
+    <string name="pref_hint_language">Этот язык используется при наличии соответствующей аудиодорожки.</string>
+    <string name="pref_hint_titles">Выберите исходные названия или доступные переводы.</string>
+    <string name="pref_hint_fetch">Полный режим проверяет страницу каждого канала и может занять больше времени.</string>
+    <string name="pref_hint_backend">Выберите приоритетный движок для воспроизведения YouTube.</string>
+</resources>

@@ -22,7 +22,7 @@ internal class PlaybackOptions(context: Context) {
         get() = prefs.getBoolean("pinch_zoom", false)
         set(value) { prefs.edit().putBoolean("pinch_zoom", value).apply() }
     var mobileQuality: Int
-        get() = prefs.getInt("mobile_quality", -1).takeIf { it in listOf(-1, 0, 144, 240, 360, 480, 720, 1080, 1440, 2160) } ?: -1
+        get() = prefs.getInt("mobile_quality", 720).takeIf { it in listOf(-1, 0, 144, 240, 360, 480, 720, 1080, 1440, 2160) } ?: 720
         set(value) { prefs.edit().putInt("mobile_quality", value).apply() }
     var liveReminders: Boolean
         get() = prefs.getBoolean("live_reminders", false)

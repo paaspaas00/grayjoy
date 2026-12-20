@@ -34,11 +34,12 @@ internal fun YoutubeChartsHeader(selected: YoutubeChartCategory, onSelect: (Yout
             Text(stringResource(R.string.chart_region, country), style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("youtube-chart-country"))
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        val highlight = rememberTabHighlight()
+        Row(highlight.strip(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             YoutubeChartCategory.entries.forEach { category ->
                 val requester = remember(category) { BringIntoViewRequester() }
                 LaunchedEffect(selected == category) { if (selected == category) requester.bringIntoView() }
-                AdaptiveFilterChip(selected = selected == category, onClick = { onSelect(category) },
+                AdaptiveFilterChip(highlight = highlight, tabKey = category, selected = selected == category, onClick = { onSelect(category) },
                     label = { Text(stringResource(category.labelRes)) },
                     modifier = Modifier.bringIntoViewRequester(requester).testTag("youtube-chart-${category.name}"))
             }

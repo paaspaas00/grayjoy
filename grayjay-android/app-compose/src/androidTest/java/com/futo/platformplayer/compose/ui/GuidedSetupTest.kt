@@ -77,10 +77,18 @@ class GuidedSetupTest {
             rule.setContent { GrayjayTheme(dynamicColor = false) { GrayjayApp(GrayjayUiState(), player, GrayjayAppActions()) } }
             rule.onNodeWithText(rule.activity.getString(R.string.nav_settings)).performClick()
             rule.onNodeWithTag("settings-search").performTextInput(rule.activity.getString(R.string.remember_subtitles))
+            rule.waitUntil(5000) { rule.onAllNodesWithTag("settings-result-sticky-captions").fetchSemanticsNodes().isNotEmpty() }
             rule.onNode(hasText(rule.activity.getString(R.string.remember_subtitles)) and !hasSetTextAction()).assertIsDisplayed()
             rule.onNodeWithText(rule.activity.getString(R.string.keep_screen_awake)).assertDoesNotExist()
-            rule.onNodeWithTag("settings-search").performTextClearance()
-            rule.onNodeWithText(rule.activity.getString(R.string.app_language)).assertIsDisplayed()
+            rule.onNodeWithTag("sticky-captions").assertDoesNotExist()
+            rule.onNodeWithTag("settings-result-sticky-captions").performClick()
+            rule.onNodeWithTag("sticky-captions").assertIsDisplayed()
+            rule.onNodeWithTag("settings-back").performClick()
+            rule.onNodeWithTag("settings-result-sticky-captions").assertIsDisplayed()
+            rule.onNodeWithTag("settings-search-clear").performClick()
+            rule.onNodeWithText(rule.activity.getString(R.string.preferences_find)).assertIsDisplayed()
+            rule.onNodeWithTag("settings-search-back").performClick()
+            rule.onNodeWithTag("settings-page-appearance").assertIsDisplayed()
             rule.onNodeWithTag("settings-search").performTextInput("zzzznotanoption")
             rule.onNodeWithText(rule.activity.getString(R.string.settings_no_matches)).assertIsDisplayed()
         } finally { rule.runOnUiThread { player.release() } }

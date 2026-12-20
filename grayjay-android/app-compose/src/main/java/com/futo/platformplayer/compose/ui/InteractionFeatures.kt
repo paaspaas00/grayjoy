@@ -53,6 +53,17 @@ internal val LocalBrainrotPlayer = compositionLocalOf { false }
 @Composable
 internal fun InteractionFeatureHost(profileId: String, resolve: suspend (String) -> VideoUiModel,
     open: (String, Boolean) -> Unit, content: @Composable () -> Unit) {
+    val controls = rememberInteractionControls()
+    CompositionLocalProvider(LocalInteractionControls provides controls) {
+        com.futo.platformplayer.compose.recognition.RecognitionTransitionHost(profileId, resolve, open,
+            dismiss = controls.dismissRecognition, isVisible = { controls.recognizing }) {
+            PlayerCardTransitionHost(profileId, content)
+        }
+    }
+}
+
+@Composable
+internal fun rememberInteractionControls(): InteractionControls {
     val context = LocalContext.current
     val prefs = remember { InteractionFeatures(context) }
     var revision by remember { mutableIntStateOf(0) }
@@ -69,12 +80,7 @@ internal fun InteractionFeatureHost(profileId: String, resolve: suspend (String)
         { recognizing = false }, prefs.fullscreenVolumeGesture, prefs.fullscreenBrightnessGesture,
         { prefs.fullscreenVolumeGesture = it }, { prefs.fullscreenBrightnessGesture = it },
         prefs.autoplayDelaySeconds, { prefs.autoplayDelaySeconds = it }) }
-    CompositionLocalProvider(LocalInteractionControls provides controls) {
-        com.futo.platformplayer.compose.recognition.RecognitionTransitionHost(profileId, resolve, open,
-            dismiss = { recognizing = false }, isVisible = { recognizing }) {
-            PlayerCardTransitionHost(profileId, content)
-        }
-    }
+    return controls
 }
 
 @Composable

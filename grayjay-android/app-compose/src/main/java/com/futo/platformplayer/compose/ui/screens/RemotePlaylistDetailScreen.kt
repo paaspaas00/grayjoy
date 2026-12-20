@@ -300,6 +300,7 @@ fun RemotePlaylistDetailScreen(
             if (musicLayout) MusicTrackRow(video, index, video.id == currentVideoId, isPlaying,
                 onClick = { onPlayFromHere(video.id) }, onLongClick = { onVideoLongClick(video) })
             else VideoCard(
+                    numbered = true,
                 video = video,
                 isCurrent = video.id == currentVideoId,
                 isPlaying = isPlaying,

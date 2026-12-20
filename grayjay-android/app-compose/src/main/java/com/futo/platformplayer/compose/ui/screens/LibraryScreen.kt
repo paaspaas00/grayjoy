@@ -214,6 +214,7 @@ internal fun LibraryScreen(
     onRequestHistoryMusicClassification: (List<String>) -> Unit = {},
     groupHistoryByPlaylist: Boolean = false,
     historyEntryGeneration: Long = 0L,
+    recentPlaylists: List<PlaylistUiModel> = emptyList(),
     onGroupHistoryByPlaylistChange: (Boolean) -> Unit = {},
     sources: List<SourceUiModel> = emptyList(),
     isLoading: Boolean = false,
@@ -298,6 +299,15 @@ internal fun LibraryScreen(
     var userPaging by remember { mutableStateOf(false) }
     val matchingPlaylists = remember(playlists, playlistQuery) {
         playlistsMatchingQuery(playlists, playlistQuery)
+    }
+    val recentFirst = remember(matchingPlaylists, recentPlaylists, playlistQuery) {
+        if (playlistQuery.isNotBlank() || recentPlaylists.isEmpty()) emptyList<PlaylistUiModel>() to matchingPlaylists
+        else {
+            val locals = matchingPlaylists.associateBy { it.id }
+            val recent = recentPlaylists.mapNotNull { locals[it.id] }.distinctBy { it.id }.take(5)
+            val ids = recent.mapTo(hashSetOf()) { it.id }
+            recent to matchingPlaylists.filterNot { it.id in ids }
+        }
     }
     // Progress changes several times per second, but membership/order change only when a job is
     // added or removed. Key the expensive library scan/sort to that compact stable projection so
@@ -405,9 +415,10 @@ internal fun LibraryScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
+        val highlight = rememberTabHighlight()
         LazyRow(
             state = filterListState,
-            modifier = Modifier.fillMaxWidth().testTag("library-filter-strip"),
+            modifier = highlight.strip(Modifier.fillMaxWidth().testTag("library-filter-strip")),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 horizontal = 16.dp,
                 vertical = 10.dp,
@@ -419,6 +430,7 @@ internal fun LibraryScreen(
                 key = { _, filter -> filter.name },
             ) { page, filter ->
                 AdaptiveFilterChip(
+                    highlight = highlight, tabKey = filter,
                     selected = selectedFilter == filter,
                     onClick = {
                         userPaging = false
@@ -669,39 +681,49 @@ internal fun LibraryScreen(
             }
         }
         if (pageFilter == LibraryFilter.Playlists) {
-            items(
-                items = matchingPlaylists,
-                key = PlaylistUiModel::id,
-                contentType = { "playlist" },
-            ) { playlist ->
-                PlaylistRow(
-                    playlist = playlist,
-                    shuffled = playlist.id in shuffledPlaylistIds,
-                    onShuffleChange = if (selectionMode) null else { enabled -> onPlaylistShuffleChange(playlist.id, enabled) },
-                    selected = playlist.id in selectedPlaylistIds,
-                    onClick = {
-                        if (selectionMode) {
-                            if (playlist.id in selectedPlaylistIds) {
-                                selectedPlaylistIds.remove(playlist.id)
+            fun androidx.compose.foundation.lazy.LazyListScope.playlistRows(rows: List<PlaylistUiModel>) {
+                items(
+                    items = rows,
+                    key = PlaylistUiModel::id,
+                    contentType = { "playlist" },
+                ) { playlist ->
+                    PlaylistRow(
+                        playlist = playlist,
+                        shuffled = playlist.id in shuffledPlaylistIds,
+                        onShuffleChange = if (selectionMode) null else { enabled -> onPlaylistShuffleChange(playlist.id, enabled) },
+                        selected = playlist.id in selectedPlaylistIds,
+                        onClick = {
+                            if (selectionMode) {
+                                if (playlist.id in selectedPlaylistIds) {
+                                    selectedPlaylistIds.remove(playlist.id)
+                                } else {
+                                    selectedPlaylistIds.add(playlist.id)
+                                }
+                                if (selectedPlaylistIds.isEmpty()) leaveSelectionMode()
                             } else {
+                                onPlaylistClick(playlist)
+                            }
+                        },
+                        onLongClick = {
+                            selectionMode = true
+                            if (playlist.id !in selectedPlaylistIds) {
                                 selectedPlaylistIds.add(playlist.id)
                             }
-                            if (selectedPlaylistIds.isEmpty()) leaveSelectionMode()
-                        } else {
-                            onPlaylistClick(playlist)
-                        }
-                    },
-                    onLongClick = {
-                        selectionMode = true
-                        if (playlist.id !in selectedPlaylistIds) {
-                            selectedPlaylistIds.add(playlist.id)
-                        }
-                    },
-                    onRename = if (selectionMode) null else {
-                        { renamingPlaylistId = playlist.id }
-                    },
-                )
+                        },
+                        onRename = if (selectionMode) null else {
+                            { renamingPlaylistId = playlist.id }
+                        },
+                    )
+                }
             }
+            if (recentFirst.first.isNotEmpty()) {
+                item("recent-playlists-heading") { Text(stringResource(R.string.library_recent_playlists), style = MaterialTheme.typography.titleMedium) }
+                playlistRows(recentFirst.first)
+                if (recentFirst.second.isNotEmpty()) item("other-playlists-heading") {
+                    Text(stringResource(R.string.playlists), style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            playlistRows(recentFirst.second)
         } else {
             itemsIndexed(
                 items = pageEntries,

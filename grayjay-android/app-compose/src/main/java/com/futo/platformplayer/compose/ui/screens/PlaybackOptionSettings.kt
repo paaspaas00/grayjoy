@@ -58,7 +58,7 @@ internal fun PinchZoomPreference() {
 }
 
 @Composable
-internal fun MobileQualityPreference() {
+internal fun MobileQualityPreference(openPage: (() -> Unit)? = null) {
     val options = rememberPlaybackOptions()
     var show by remember { mutableStateOf(false) }
     fun label(height: Int): String = when (height) {
@@ -69,7 +69,7 @@ internal fun MobileQualityPreference() {
     val same = stringResource(R.string.mobile_quality_same)
     val automatic = stringResource(R.string.automatic)
     LinkSetting(stringResource(R.string.mobile_quality), when(options.mobileQuality) { -1 -> same; 0 -> automatic; else -> label(options.mobileQuality) },
-        Icons.Outlined.SignalCellularAlt, { show = true }, "mobile-quality")
+        Icons.Outlined.SignalCellularAlt, openPage ?: { show = true }, "mobile-quality")
     if (show) AlertDialog(onDismissRequest = { show = false }, title = { Text(stringResource(R.string.mobile_quality)) },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             listOf(-1, 0, 144, 240, 360, 480, 720, 1080, 1440, 2160).forEach { value ->

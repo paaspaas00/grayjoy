@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">个性化</string>
+    <string name="pref_home">首页和内容</string>
+    <string name="pref_data">下载和备份</string>
+    <string name="pref_theme">主题</string>
+    <string name="pref_intro_look">选择语言、颜色和控件布局。</string>
+    <string name="pref_intro_home">选择启动时显示的内容和关注更新的方式。</string>
+    <string name="pref_intro_player">调整速度并选择播放结束后的操作。</string>
+    <string name="pref_intro_gestures">双指缩放。在左侧上下滑动调整亮度，在右侧调整音量。</string>
+    <string name="pref_intro_quality">使用移动网络时选择较低分辨率可节省流量。</string>
+    <string name="pref_intro_audio">选择音轨语言并调整音量。</string>
+    <string name="pref_intro_connections">识别音乐、使用语音命令或连接电脑。</string>
+    <string name="pref_intro_privacy">选择在设备上记住的内容和保留的诊断数据。</string>
+    <string name="pref_intro_data">管理存储空间并在设备间转移媒体库。</string>
+    <string name="pref_hint_autoplay">播放下一条 YouTube 推荐内容，不更改播放列表。</string>
+    <string name="pref_hint_speed">1× 为正常速度。选择更低的值可减速，更高的值可加速。</string>
+    <string name="pref_hint_resolution">分辨率越高，细节越清晰，但消耗的流量越多。</string>
+    <string name="pref_hint_bitrate">节省流量模式会优先使用可用的低比特率音轨。</string>
+    <string name="pref_hint_language">有对应音轨时使用此语言。</string>
+    <string name="pref_hint_titles">选择显示原始标题或可用的翻译。</string>
+    <string name="pref_hint_fetch">完整模式会检查每个频道的页面，可能需要更长时间。</string>
+    <string name="pref_hint_backend">选择播放 YouTube 时优先尝试的引擎。</string>
+</resources>

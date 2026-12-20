@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">Settings</string>
+    <string name="preferences_find">Search for a setting</string>
+    <string name="gesture_heading">Fullscreen gestures</string>
+    <string name="audio_heading">Audio</string>
+    <string name="recognition_silent">No sound detected. Check microphone access or move closer to the music.</string>
+    <string name="library_recent_playlists">Recently played</string>
+    <string-array name="opening_messages">
+        <item>Preparing playback…</item>
+        <item>Loading video…</item>
+        <item>Checking the stream…</item>
+        <item>Getting the player ready…</item>
+        <item>Almost there…</item>
+    </string-array>
+</resources>

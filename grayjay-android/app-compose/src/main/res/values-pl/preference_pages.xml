@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">Personalizacja</string>
+    <string name="pref_home">Strona główna i treści</string>
+    <string name="pref_data">Pobieranie i kopie zapasowe</string>
+    <string name="pref_theme">Motyw</string>
+    <string name="pref_intro_look">Wybierz język, kolory i układ przycisków.</string>
+    <string name="pref_intro_home">Wybierz widok startowy i sposób śledzenia nowości.</string>
+    <string name="pref_intro_player">Ustaw prędkość i zdecyduj, co nastąpi po zakończeniu odtwarzania.</string>
+    <string name="pref_intro_gestures">Powiększ dwoma palcami. Przesuń pionowo po lewej, aby zmienić jasność, lub po prawej, aby zmienić głośność.</string>
+    <string name="pref_intro_quality">Niższa rozdzielczość pozwala oszczędzać dane mobilne.</string>
+    <string name="pref_intro_audio">Wybierz język dźwięku i dostosuj głośność.</string>
+    <string name="pref_intro_connections">Rozpoznawaj muzykę, używaj poleceń głosowych lub połącz komputer.</string>
+    <string name="pref_intro_privacy">Wybierz, co zapamiętać na urządzeniu i jakie dane diagnostyczne zachować.</string>
+    <string name="pref_intro_data">Zarządzaj pamięcią i przenoś bibliotekę między urządzeniami.</string>
+    <string name="pref_hint_autoplay">Odtwarzaj kolejną propozycję YouTube bez zmiany playlist.</string>
+    <string name="pref_hint_speed">1× to normalna prędkość. Niższa wartość spowalnia, a wyższa przyspiesza.</string>
+    <string name="pref_hint_resolution">Wyższa rozdzielczość pokazuje więcej szczegółów, ale zużywa więcej danych.</string>
+    <string name="pref_hint_bitrate">Oszczędzanie danych wybiera niższą przepływność, jeśli jest dostępna.</string>
+    <string name="pref_hint_language">Ten język będzie używany, gdy dostępna jest odpowiednia ścieżka audio.</string>
+    <string name="pref_hint_titles">Wybierz oryginalne tytuły lub dostępne tłumaczenia.</string>
+    <string name="pref_hint_fetch">Tryb pełny sprawdza stronę każdego kanału i może trwać dłużej.</string>
+    <string name="pref_hint_backend">Wybierz silnik używany w pierwszej kolejności do odtwarzania YouTube.</string>
+</resources>

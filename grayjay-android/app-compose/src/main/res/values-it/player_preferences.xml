@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">Impostazioni</string>
+    <string name="preferences_find">Cerca un’impostazione</string>
+    <string name="gesture_heading">Gesti a schermo intero</string>
+    <string name="audio_heading">Audio</string>
+    <string name="recognition_silent">Non sento nulla. Controlla il microfono o avvicinati alla musica.</string>
+    <string name="library_recent_playlists">Riprodotte di recente</string>
+    <string-array name="opening_messages">
+        <item>Preparo la riproduzione…</item>
+        <item>Caricamento video…</item>
+        <item>Controllo il flusso…</item>
+        <item>Preparo il player…</item>
+        <item>Ancora un momento…</item>
+    </string-array>
+</resources>

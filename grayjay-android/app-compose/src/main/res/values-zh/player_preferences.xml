@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">设置</string>
+    <string name="preferences_find">搜索设置</string>
+    <string name="gesture_heading">全屏手势</string>
+    <string name="audio_heading">音频</string>
+    <string name="recognition_silent">未检测到声音。请检查麦克风或靠近音乐声源。</string>
+    <string name="library_recent_playlists">最近播放</string>
+    <string-array name="opening_messages">
+        <item>正在准备播放…</item>
+        <item>正在加载视频…</item>
+        <item>正在检查视频流…</item>
+        <item>正在准备播放器…</item>
+        <item>请稍候…</item>
+    </string-array>
+</resources>

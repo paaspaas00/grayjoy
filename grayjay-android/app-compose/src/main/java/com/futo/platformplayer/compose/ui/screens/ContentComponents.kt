@@ -177,8 +177,10 @@ internal fun VideoCard(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     containerColor: Color? = null,
+    numbered: Boolean = false,
 ) {
     CompactVideoCard(
+        numbered = numbered,
         video = video,
         index = index,
         download = download,
@@ -211,6 +213,7 @@ internal fun CompactVideoCard(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     containerColor: Color? = null,
+    numbered: Boolean = false,
 ) {
     val performance = rememberDevicePerformanceProfile()
     val dense = compactUi()
@@ -271,6 +274,7 @@ internal fun CompactVideoCard(
                             else Modifier.clip(if (dense) RoundedCornerShape(12.dp) else MaterialTheme.shapes.medium),
                         ),
                 )
+                if (numbered) PlaylistPosition(index, Modifier.align(Alignment.TopEnd).padding(5.dp))
                 if (isCurrent) NowPlayingIndicator(
                     isPlaying = isPlaying,
                     modifier = Modifier.align(Alignment.BottomStart).padding(6.dp),

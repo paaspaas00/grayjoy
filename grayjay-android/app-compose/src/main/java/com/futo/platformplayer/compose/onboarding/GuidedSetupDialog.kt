@@ -37,26 +37,30 @@ internal fun GuidedSetupDialog(
     initialPage: Int, onPage: (Int) -> Unit,
     onFinish: (Boolean) -> Unit,
     onExternalStep: (() -> Unit) -> Unit,
+    gesturesOnly: Boolean = false,
 ) {
     CompositionLocalProvider(com.futo.platformplayer.compose.ui.screens.LocalMusicPresentation provides
         (com.futo.platformplayer.compose.ui.screens.LocalMusicPresentation.current || state.usesMusicPresentation())) {
-        GuidedSetupDialogContent(state, actions, initialPage, onPage, onFinish, onExternalStep)
+        GuidedSetupDialogContent(state, actions, initialPage, onPage, onFinish, onExternalStep, gesturesOnly)
     }
 }
 
 @Composable
 private fun GuidedSetupDialogContent(state: GrayjayUiState, actions: GrayjayAppActions,
-    initialPage: Int, onPage: (Int) -> Unit, onFinish: (Boolean) -> Unit, onExternalStep: (() -> Unit) -> Unit) {
+    initialPage: Int, onPage: (Int) -> Unit, onFinish: (Boolean) -> Unit, onExternalStep: (() -> Unit) -> Unit, gesturesOnly: Boolean) {
     var importYoutube by rememberSaveable { mutableStateOf(state.youtubeImport.isRunning) }
     var importFiles by rememberSaveable { mutableStateOf(false) }
     var splitProfiles by rememberSaveable { mutableStateOf(state.sourceProfilesEnabled) }
     var extraProfiles by rememberSaveable { mutableStateOf(state.profiles.map { it.sourceId }
         .filter { it.isNotBlank() && it !in setOf("youtube", "spotify") }) }
-    val steps = remember(importYoutube, importFiles, splitProfiles) { guidedSetupSteps(importYoutube, importFiles, splitProfiles) }
+    val steps = remember(importYoutube, importFiles, splitProfiles, gesturesOnly) {
+        if (gesturesOnly) listOf(SetupStep.Pinch, SetupStep.Levels)
+        else guidedSetupSteps(importYoutube, importFiles, splitProfiles)
+    }
     val currentSteps by rememberUpdatedState(steps)
     val pager = rememberPagerState(initialPage.coerceIn(0, steps.lastIndex)) { currentSteps.size }
     val scope = rememberCoroutineScope()
-    val importing = state.youtubeImport.isRunning
+    val importing = !gesturesOnly && state.youtubeImport.isRunning
     val busy = importing || state.sourceProfileSetup.isRunning
     val requestedProfileSources = extraProfiles.toSet() + setOf("youtube", "spotify")
     val profilesReady = state.sourceProfilesEnabled && state.profiles.map { it.sourceId }.containsAll(requestedProfileSources)
@@ -201,6 +205,9 @@ private fun GuidedSetupDialogContent(state: GrayjayUiState, actions: GrayjayAppA
                                 OneHandedPlayerChoice(state.oneHandedPlayerEnabled, actions.onOneHandedPlayerChange)
                                 Text(stringResource(R.string.setup_later), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
+                            SetupStep.Pinch, SetupStep.Levels -> {
+                                GestureSetupPage(step == SetupStep.Pinch, page == pager.settledPage && !pager.isScrollInProgress)
+                            }
                             SetupStep.AudioNormalization -> {
                                 AudioNormalizationArtwork(active = page == pager.settledPage && !pager.isScrollInProgress)
                                 Text(stringResource(R.string.setup_audio_normalization_body), style = MaterialTheme.typography.bodyLarge)
@@ -306,7 +313,7 @@ private fun GuidedSetupDialogContent(state: GrayjayUiState, actions: GrayjayAppA
                             else next()
                         }, enabled = !state.isSwitchingProfile && !busy,
                             modifier = Modifier.weight(1f).testTag(if (createsProfiles) "setup-create-source-profiles" else "setup-next")) {
-                            Text(stringResource(if (createsProfiles) R.string.create else if (pager.currentPage == steps.size - 1) R.string.setup_finish else R.string.setup_next))
+                            Text(stringResource(if (createsProfiles) R.string.create else if (pager.currentPage == steps.size - 1) { if (gesturesOnly) R.string.done else R.string.setup_finish } else R.string.setup_next))
                         }
                     }
                 }

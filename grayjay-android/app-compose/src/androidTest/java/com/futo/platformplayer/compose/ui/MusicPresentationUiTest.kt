@@ -58,6 +58,12 @@ class MusicPresentationUiTest {
         rule.onNodeWithTag("reorder-shuffle").assertIsDisplayed()
         assertTrue(rule.onNodeWithTag("playlist-reorder-list").fetchSemanticsNode().boundsInRoot.height > 1000f)
         capture("oct28-music-reorder")
+        rule.onNodeWithTag("playlist-position-0", useUnmergedTree = true).assertTextEquals("1")
+        rule.onNodeWithTag("reorder-lock").performClick().assertIsOn()
+        rule.onNodeWithTag("reorder-shuffle").assertIsNotEnabled()
+        rule.onNodeWithTag("playlist-reorder-handle-song-0", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("reorder-lock").performClick().assertIsOff()
+        rule.onNodeWithTag("playlist-reorder-handle-song-0", useUnmergedTree = true).assertIsDisplayed()
     }
 
     @Test fun shuffleRestoresOrderAndDragMovesOnlyOneTrack() {

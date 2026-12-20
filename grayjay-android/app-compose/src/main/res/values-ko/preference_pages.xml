@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">맞춤설정</string>
+    <string name="pref_home">홈 및 콘텐츠</string>
+    <string name="pref_data">다운로드 및 백업</string>
+    <string name="pref_theme">테마</string>
+    <string name="pref_intro_look">언어, 색상, 버튼 배치를 선택하세요.</string>
+    <string name="pref_intro_home">시작 화면과 새 콘텐츠를 확인하는 방법을 선택하세요.</string>
+    <string name="pref_intro_player">재생 속도와 재생이 끝난 뒤의 동작을 설정하세요.</string>
+    <string name="pref_intro_gestures">두 손가락으로 확대하세요. 왼쪽에서 위아래로 밀면 밝기, 오른쪽에서는 음량을 조절합니다.</string>
+    <string name="pref_intro_quality">모바일 네트워크에서는 해상도를 낮춰 데이터를 절약할 수 있습니다.</string>
+    <string name="pref_intro_audio">오디오 언어를 선택하고 음량을 조절하세요.</string>
+    <string name="pref_intro_connections">음악 인식과 음성 명령을 사용하거나 컴퓨터를 연결하세요.</string>
+    <string name="pref_intro_privacy">기기에 기억할 항목과 저장할 진단 데이터를 선택하세요.</string>
+    <string name="pref_intro_data">저장 공간을 관리하고 기기 간에 보관함을 옮기세요.</string>
+    <string name="pref_hint_autoplay">재생목록을 변경하지 않고 다음 YouTube 추천 영상을 재생합니다.</string>
+    <string name="pref_hint_speed">1×가 기본 속도입니다. 낮추면 느려지고 높이면 빨라집니다.</string>
+    <string name="pref_hint_resolution">해상도가 높을수록 선명하지만 데이터가 더 많이 사용됩니다.</string>
+    <string name="pref_hint_bitrate">데이터 절약 모드는 가능한 경우 더 낮은 비트 전송률을 사용합니다.</string>
+    <string name="pref_hint_language">해당 오디오 트랙이 있으면 이 언어를 사용합니다.</string>
+    <string name="pref_hint_titles">원본 제목 또는 사용 가능한 번역을 선택하세요.</string>
+    <string name="pref_hint_fetch">전체 모드는 채널별 페이지를 확인하므로 시간이 더 걸릴 수 있습니다.</string>
+    <string name="pref_hint_backend">YouTube 재생 시 먼저 시도할 엔진을 선택하세요.</string>
+</resources>

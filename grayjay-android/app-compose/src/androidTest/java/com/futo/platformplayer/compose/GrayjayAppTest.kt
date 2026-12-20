@@ -244,7 +244,10 @@ class GrayjayAppTest {
     fun emptyHomeDoesNotRenderDemoOrContinueWatchingContent() {
         state.value = state.value.copy(videos = emptyList(), home = HomeUiState())
 
-        composeRule.onNodeWithText(composeRule.activity.getString(R.string.home_empty_subscriptions)).assertIsDisplayed()
+        // The fixture only enables YouTube, which labels creators as channels.
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.home_empty_channels)).assertIsDisplayed()
+        composeRule.onNodeWithTag("video-list-skeleton").assertDoesNotExist()
+        composeRule.onNodeWithTag("video-card-real-video-one").assertDoesNotExist()
         composeRule.onNodeWithText("CONTINUE WATCHING").assertDoesNotExist()
         composeRule.onNodeWithText("Building a privacy-first media library").assertDoesNotExist()
     }
@@ -372,7 +375,9 @@ class GrayjayAppTest {
     @Test
     fun settingsLaunchesDatabasePickerAndPreviewConfirmsSelectedData() {
         composeRule.onNodeWithTag("nav-settings").performClick()
-        composeRule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("import-grayjay-database"))
+        composeRule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-page-data"))
+        composeRule.onNodeWithTag("settings-page-data").performClick()
+        composeRule.onNodeWithTag("settings-detail-list").performScrollToNode(hasTestTag("import-grayjay-database"))
         composeRule.onNodeWithTag("import-grayjay-database").performClick()
         composeRule.runOnIdle { assertTrue(importPickerRequested) }
 
@@ -403,7 +408,9 @@ class GrayjayAppTest {
     @Test
     fun settingsLaunchesNewPipePickerAndShowsNewPipePreview() {
         composeRule.onNodeWithTag("nav-settings").performClick()
-        composeRule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("import-newpipe-database"))
+        composeRule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-page-data"))
+        composeRule.onNodeWithTag("settings-page-data").performClick()
+        composeRule.onNodeWithTag("settings-detail-list").performScrollToNode(hasTestTag("import-newpipe-database"))
         composeRule.onNodeWithTag("import-newpipe-database").performClick()
         composeRule.runOnIdle { assertTrue(newPipeImportPickerRequested) }
 
@@ -803,8 +810,9 @@ class GrayjayAppTest {
             composeRule.onNodeWithText(composeRule.activity.getString(R.string.close)).performClick()
         }
         if (compactAudit) {
-            composeRule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("default-playback-speed"))
+            composeRule.onNodeWithTag("settings-page-playback").performScrollTo().performClick()
             composeRule.onNodeWithTag("default-playback-speed").assertIsDisplayed()
+            composeRule.onNodeWithTag("settings-back").performClick()
         }
         composeRule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("version-information")); capture("07-settings-bottom")
         composeRule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("manage-sources"))

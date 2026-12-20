@@ -21,7 +21,7 @@ internal fun needsVersion6UpgradeGuide(
         (previouslyLaunchedVersion == 0 && isUpdatedInstallation))
 
 /** Installation-wide presentation choices; account data remains isolated in its own profile. */
-internal class GuidedSetupPreferences(context: Context) {
+internal class GuidedSetupPreferences(context: Context, private val versionCode: Int = BuildConfig.VERSION_CODE) {
     private val app = context.applicationContext
     private val prefs = ResilientPreferences(app.getSharedPreferences("grayjoy_guided_setup", Context.MODE_PRIVATE))
     init {
@@ -50,11 +50,17 @@ internal class GuidedSetupPreferences(context: Context) {
         val updatedInstallation = packageInfo != null &&
             packageInfo.lastUpdateTime > packageInfo.firstInstallTime
         val required = needsVersion6UpgradeGuide(
-            currentVersion = BuildConfig.VERSION_CODE,
+            currentVersion = versionCode,
             previouslyLaunchedVersion = previous,
             isUpdatedInstallation = updatedInstallation,
         )
-        val edit = prefs.edit().putInt(KEY_LAST_LAUNCHED_VERSION, BuildConfig.VERSION_CODE)
+        val edit = prefs.edit().putInt(KEY_LAST_LAUNCHED_VERSION, versionCode)
+        // Also works on same-version preview builds. Record first contact even on a clean
+        // install so launching this build a second time can never look like an upgrade.
+        if (!prefs.getBoolean("gesture_guide_checked", false)) {
+            edit.putBoolean("gesture_guide_checked", true)
+            if (previous == 6200) edit.putBoolean("gestures_pending", true)
+        }
         if (required) edit.putBoolean(KEY_VERSION_6_GUIDE_PENDING, true)
         edit.commit()
         required
@@ -64,8 +70,13 @@ internal class GuidedSetupPreferences(context: Context) {
     fun markVersion6UpgradeGuidePresented() = synchronized(lock) {
         prefs.edit().remove(KEY_VERSION_6_GUIDE_PENDING)
             .putBoolean("show_on_startup", false)
-            .putInt(KEY_LAST_LAUNCHED_VERSION, BuildConfig.VERSION_CODE).commit()
+            .putInt(KEY_LAST_LAUNCHED_VERSION, versionCode).commit()
     }
+    val gesturesPending get() = prefs.getBoolean("gestures_pending", false)
+    fun finishGestureGuide() {
+        prefs.edit().remove("gestures_pending").apply()
+    }
+
     fun profileId(source: String): String? = prefs.getString("profile_$source", null)
 
     /** Called off the UI thread. Save each owned ID immediately so interrupted setup is idempotent. */

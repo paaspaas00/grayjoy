@@ -77,13 +77,14 @@ internal fun MusicTrackRow(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         if (artwork) Box(Modifier.size(52.dp).onGloballyPositioned { cardSource.captureCoordinates("art", it) }, contentAlignment = Alignment.Center) {
             MusicArtwork(video.thumbnailUrl, Modifier.fillMaxSize())
+            PlaylistPosition(index, Modifier.align(Alignment.TopEnd))
             if (current) Icon(if (playing) Icons.Outlined.GraphicEq else Icons.Outlined.Pause, null,
                 tint = MaterialTheme.colorScheme.primary, modifier = Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = .8f), MaterialTheme.shapes.small))
         } else Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
+            Text("${index + 1}", style = MaterialTheme.typography.bodyMedium,
+                color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             if (current) Icon(if (playing) Icons.Outlined.GraphicEq else Icons.Outlined.Pause, null,
-                tint = MaterialTheme.colorScheme.primary)
-            else Text("${index + 1}", style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                modifier = Modifier.offset(y = 18.dp).size(14.dp), tint = MaterialTheme.colorScheme.primary)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(video.title, modifier = Modifier.onGloballyPositioned { cardSource.captureCoordinates("title", it) }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -203,12 +204,16 @@ internal fun MusicNowPlaying(
                     AnimatedMusicTrackText(cover, video.creator, "artist", animate = active && !entryOpening,
                         style = MaterialTheme.typography.titleMedium, lines = 1, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                PlayerTimelineRow(video = timelineVideo, player = player,
+                Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
+                    val openingVisibility = rememberOpeningVisibility(video.id, nowPlaying.isLoadingPlayback)
+                    if (openingVisibility.timelineAvailable) PlayerTimelineRow(video = timelineVideo, player = player,
                     remotePositionMs = playback.positionMs.takeIf { playback.isCasting }, durationMs = playback.durationMs,
                     bufferedPercentage = playback.bufferedPercentage, sponsorBlockSegments = nowPlaying.sponsorBlockSegments,
                     isFullscreen = false, isPortraitFullscreen = false, onSeek = onSeek, onSeekingChanged = {},
                     modifier = Modifier.recognitionControlsReveal(),
                     labelColor = MaterialTheme.colorScheme.onSurface)
+                    OpeningStatus(openingVisibility, music = true)
+                }
                 Row(Modifier.fillMaxWidth().recognitionControlsReveal().testTag("music-transport-controls"), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onWatchLater, modifier = Modifier.testTag("music-favorite").helpAnchor("music-favorite")) {
                         Icon(watchLaterIcon(video.isWatchLater), stringResource(R.string.music_favorites))

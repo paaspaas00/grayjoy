@@ -8,6 +8,17 @@ private val spotifyTrackUrl = Regex("https?://open\\.spotify\\.com/(?:intl-[a-z-
 private val noiseWords = setOf("official", "audio", "video", "lyrics", "lyric", "topic", "vevo", "hd", "hq")
 private val variantWords = setOf("cover", "karaoke", "reaction", "remix", "live", "slowed", "reverb", "sped", "nightcore", "instrumental")
 
+internal data class PlaybackQualityPolicy(val explicit: Int?, val mobile: Boolean, val mobileHeight: Int) {
+    fun forItem(video: VideoUiModel): Int = when {
+        video.sourceId.equals("spotify", true) -> (if (mobile && mobileHeight >= 0) mobileHeight else explicit ?: 480).coerceAtMost(480)
+        mobile && mobileHeight >= 0 -> mobileHeight
+        explicit != null -> explicit
+        !video.sourceId.equals("youtube", true) -> 0
+        video.isMusic == true -> 480
+        else -> 1080
+    }
+}
+
 internal fun playbackVideoHeightTarget(sourceId: String, requested: Int, musicProfile: Boolean = false): Int =
     if (musicProfile || sourceId.equals("spotify", true)) requested.coerceAtMost(480) else requested
 

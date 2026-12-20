@@ -70,6 +70,9 @@ internal fun ReorderPlaylistDialog(
     var shuffleEnabled by rememberSaveable { mutableStateOf(shuffled) }
     var locked by rememberSaveable { mutableStateOf(false) }
     var shuffleScrollJob by remember { mutableStateOf<Job?>(null) }
+    // Commit the draft immediately (Save/Play see it), but move the old rows into view
+    // before animating the permutation, so the scroll does not swallow the placement motion.
+    var beforeShuffle by remember { mutableStateOf<List<String>?>(null) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var ascending by rememberSaveable { mutableStateOf(true) }
@@ -89,8 +92,8 @@ internal fun ReorderPlaylistDialog(
     var slotIndex by remember { mutableIntStateOf(0) }
     var dropping by remember { mutableStateOf(false) }
     var dropJob by remember { mutableStateOf<Job?>(null) }
-    val entries = remember(orderedIds, draggedId, slotIndex) {
-        if (draggedId == null) orderedIds.map { it as String? }
+    val entries = remember(orderedIds, beforeShuffle, draggedId, slotIndex) {
+        if (draggedId == null) (beforeShuffle ?: orderedIds).map { it as String? }
         else orderedIds.filterNot { it == draggedId }.map { it as String? }.toMutableList()
             .apply { add(slotIndex.coerceIn(0, size), null) }
     }
@@ -110,6 +113,8 @@ internal fun ReorderPlaylistDialog(
         dropping = false
     }
     LaunchedEffect(currentIds) {
+        shuffleScrollJob?.cancel()
+        beforeShuffle = null
         orderedIds = reconcileReorderDraft(orderedIds, videos.map(VideoUiModel::id))
         normalOrder = reconcileReorderDraft(normalOrder, videos.map(VideoUiModel::id))
         if (draggedId != null && draggedId !in orderedIds) cancelDrag()
@@ -196,7 +201,7 @@ internal fun ReorderPlaylistDialog(
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${videos.size} · $totalDuration", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Box {
-                    IconButton(onClick = { sortMenu = true }, enabled = !locked && draggedId == null) {
+                    IconButton(onClick = { sortMenu = true }, enabled = !locked && draggedId == null && beforeShuffle == null) {
                         Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort))
                     }
                     DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
@@ -233,7 +238,7 @@ internal fun ReorderPlaylistDialog(
                                 // The handle is the row's trailing element: on the left in right-to-left layouts.
                                 val onHandle = if (handleOnLeft) down.position.x <= edgePx
                                     else down.position.x >= size.width - edgePx
-                                if (locked || dropping || !onHandle) return@awaitEachGesture
+                                if (locked || beforeShuffle != null || dropping || !onHandle) return@awaitEachGesture
                                 val row = listState.layoutInfo.visibleItemsInfo.firstOrNull {
                                     down.position.y >= it.offset && down.position.y < it.offset + it.size
                                 } ?: return@awaitEachGesture
@@ -275,10 +280,10 @@ internal fun ReorderPlaylistDialog(
                                 index = index,
                                 current = id == currentVideoId,
                                 playing = isPlaying,
-                                handleTag = "playlist-reorder-handle-$id",
+                                handleTag = if (locked) null else "playlist-reorder-handle-$id",
                                 modifier = Modifier.testTag("playlist-reorder-$index").animateItem(
-                                    fadeInSpec = null, fadeOutSpec = null,
-                                    placementSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+                                    fadeInSpec = androidx.compose.animation.core.tween(210), fadeOutSpec = androidx.compose.animation.core.tween(120),
+                                    placementSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = if (draggedId == null) 210f else Spring.StiffnessMedium),
                                 ),
                             )
                         }
@@ -302,13 +307,20 @@ internal fun ReorderPlaylistDialog(
                 horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 IconToggleButton(checked = shuffleEnabled, enabled = draggedId == null && !dropping && !locked,
                     onCheckedChange = { enabled ->
+                        if (locked) return@IconToggleButton
+                        shuffleScrollJob?.cancel()
+                        beforeShuffle = beforeShuffle ?: orderedIds
                         if (enabled) { normalOrder = orderedIds; orderedIds = shuffledReorderIds(orderedIds, currentVideoId) }
                         else orderedIds = reconcileReorderDraft(normalOrder, videos.map(VideoUiModel::id))
                         shuffleEnabled = enabled
-                        shuffleScrollJob?.cancel()
-                        shuffleScrollJob = scope.launch {
-                            listState.animateScrollToItem(if (enabled) 0 else normalOrder.indexOf(currentVideoId).coerceAtLeast(0))
+                        shuffleScrollJob = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+                            try {
+                                listState.animateScrollToItem(if (enabled) 0 else normalOrder.indexOf(currentVideoId).coerceAtLeast(0))
+                            } finally {
+                                if (shuffleScrollJob === coroutineContext[Job]) beforeShuffle = null
+                            }
                         }
+                        shuffleScrollJob?.start()
                     }, modifier = Modifier.testTag("reorder-shuffle").helpAnchor("reorder-shuffle")) {
                     Icon(Icons.Outlined.Shuffle, stringResource(R.string.shuffle_playlist))
                 }
@@ -319,7 +331,7 @@ internal fun ReorderPlaylistDialog(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.play_in_this_order))
                 }
-                IconToggleButton(checked = locked, onCheckedChange = { locked = it }, modifier = Modifier.testTag("reorder-lock")) {
+                IconToggleButton(checked = locked, enabled = draggedId == null && !dropping, onCheckedChange = { shuffleScrollJob?.cancel(); beforeShuffle = null; sortMenu = false; locked = it }, modifier = Modifier.testTag("reorder-lock")) {
                     Icon(if (locked) Icons.Outlined.Lock else Icons.Outlined.LockOpen, stringResource(R.string.playlist_reorder_lock))
                 }
             }
@@ -345,7 +357,7 @@ private fun ReorderTitleRow(video: VideoUiModel?, index: Int, current: Boolean, 
         shadowElevation = if (lifted) 8.dp else 0.dp,
     ) {
         if (video != null) MusicTrackRow(video, index, current, playing, onClick = {}, onLongClick = {}, artwork = true) {
-            Box(Modifier.size(48.dp).then(handleTag?.let { Modifier.testTag(it) } ?: Modifier), contentAlignment = Alignment.Center) {
+            if (handleTag != null || lifted) Box(Modifier.size(48.dp).then(handleTag?.let { Modifier.testTag(it) } ?: Modifier), contentAlignment = Alignment.Center) {
                 Icon(Icons.Outlined.DragHandle, contentDescription = stringResource(R.string.reorder_video))
             }
         }

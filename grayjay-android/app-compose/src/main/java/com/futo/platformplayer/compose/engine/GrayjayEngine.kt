@@ -590,6 +590,21 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
     private var playStartGeneration = 0L
     private val sessionPlayer = object : androidx.media3.common.ForwardingPlayer(exoPlayer) {
         override fun play() = resumePlayback()
+        override fun pause() = pausePlayback()
+
+        override fun stop() {
+            // Android can send STOP when dismissing a paused media card. Unlike Grayjoy's
+            // explicit close, it releases decoders but leaves the item, queue and position.
+            pausePlayback()
+            resetConnectivityRecovery()
+            youtubeFallbackVideoId?.let(youtubeRuntimeFallbackAttempted::remove)
+            youtubeFallbackGeneration++
+            youtubeFallbackVideoId = null
+            youtubeRuntimeFallbackJob?.cancel()
+            youtubeRuntimeFallbackJob = null
+            exoPlayer.stop()
+            syncPlayback()
+        }
         override fun setPlayWhenReady(playWhenReady: Boolean) {
             if (playWhenReady) resumePlayback() else pausePlayback()
         }
@@ -725,6 +740,16 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
     private var lastFallbackWarmupAtMs = -15_000L
     private val networkMonitor = NetworkMonitor(appContext)
     private var appliedQualityPolicy = 0
+    private fun qualityPolicy(): PlaybackQualityPolicy {
+        val prefs = com.futo.platformplayer.compose.GrayjayPreferences(appContext, pluginProfileId)
+        return PlaybackQualityPolicy(prefs.preferredVideoQuality.takeIf { prefs.hasVideoQualityChoice },
+            com.futo.platformplayer.compose.isMobileData(appContext),
+            com.futo.platformplayer.compose.PlaybackOptions(appContext).mobileQuality)
+    }
+    private var queueQuality = PlaybackQualityPolicy(null, false, 720)
+    private fun queueHeight(video: VideoUiModel, fallback: Int): Int =
+        if ((selectedVideoQuality ?: 0) == appliedQualityPolicy) queueQuality.forItem(video).takeIf { it > 0 } ?: AUTOMATIC_VIDEO_HEIGHT
+        else fallback
     private val connectivityRecoveryScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var connectivityRecoveryJob: Job? = null
     private var connectivityRecoveryVideoId: String? = null
@@ -754,11 +779,10 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
                 val mobile = com.futo.platformplayer.compose.isMobileData(appContext)
                 if (mobile == wasMobile) return@collectLatest
                 wasMobile = mobile
-                if (com.futo.platformplayer.compose.PlaybackOptions(appContext).mobileQuality < 0 ||
-                    openedVideos.isEmpty() || openedVideos.any { it.playbackFromDownload }) return@collectLatest
+                if (openedVideos.isEmpty() || openedVideos.any { it.playbackFromDownload }) return@collectLatest
                 while (youtubeRuntimeFallbackJob?.isActive == true) kotlinx.coroutines.delay(250)
-                val next = com.futo.platformplayer.compose.playbackQuality(appContext,
-                    com.futo.platformplayer.compose.GrayjayPreferences(appContext, pluginProfileId).preferredVideoQuality)
+                queueQuality = qualityPolicy()
+                val next = queueQuality.forItem(openedVideos.getOrNull(exoPlayer.currentMediaItemIndex) ?: return@collectLatest)
                 if ((selectedVideoQuality ?: 0) != appliedQualityPolicy) return@collectLatest
                 val update = com.futo.platformplayer.compose.networkQualityUpdate(selectedVideoQuality, appliedQualityPolicy, next)
                 appliedQualityPolicy = next
@@ -826,6 +850,10 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
                     playbackRecoveryGuard.reset()
                     updateAudioSpectrumAnalysis(mediaItem?.mediaId)
                     val video = openedVideos.firstOrNull { it.id == mediaItem?.mediaId }
+                    if (video != null && (selectedVideoQuality ?: 0) == appliedQualityPolicy) {
+                        appliedQualityPolicy = queueQuality.forItem(video)
+                        selectedVideoQuality = appliedQualityPolicy.takeIf { it > 0 }
+                    }
                     val audioPresentation = musicPlaybackMode || video?.sourceId?.equals("spotify", true) == true
                     exoPlayer.trackSelectionParameters = exoPlayer.trackSelectionParameters.buildUpon()
                         .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, audioPresentation)
@@ -2174,8 +2202,8 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
             description = source.description,
             isMusic = source.isMusic ?: isMusic,
             shareUrl = source.shareUrl,
-            authorUrl = source.authorUrl,
-            authorThumbnailUrl = source.authorThumbnailUrl.orEmpty(),
+            authorUrl = source.authorUrl.ifBlank { authorUrl },
+            authorThumbnailUrl = source.authorThumbnailUrl.orEmpty().ifBlank { authorThumbnailUrl },
             authorSubscriberCount = source.authorSubscribers,
             likeCount = source.likeCount,
             dislikeCount = source.dislikeCount,
@@ -2441,12 +2469,12 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
             return
         }
 
-        val initialQuality = com.futo.platformplayer.compose.playbackQuality(appContext,
-            com.futo.platformplayer.compose.GrayjayPreferences(appContext, pluginProfileId).preferredVideoQuality)
+        queueQuality = qualityPolicy()
+        val initialQuality = queueQuality.forItem(playableVideos[currentIndex])
         val initialHeight = initialQuality.takeIf { it > 0 } ?: AUTOMATIC_VIDEO_HEIGHT
         appliedQualityPolicy = initialQuality
         val automaticVariantHeights = playableVideos.map {
-            it.nearestQualityVariantHeight(playbackVideoHeightTarget(it.sourceId, initialHeight, musicPlaybackMode))
+            it.nearestQualityVariantHeight(queueQuality.forItem(it).takeIf { h -> h > 0 } ?: AUTOMATIC_VIDEO_HEIGHT)
         }
         // Parsing a plugin-provided manifest can fail synchronously. Keep the previous
         // player/source ownership intact until the replacement is fully constructed.
@@ -2507,7 +2535,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
         val nextPluginDataSources = updated.pluginDataSourceFactories()
         val targetHeight = selectedVideoQuality ?: AUTOMATIC_VIDEO_HEIGHT
         val mediaSources = updated.map { queuedVideo ->
-            queuedVideo.buildMediaSource(queuedVideo.nearestQualityVariantHeight(targetHeight))
+            queuedVideo.buildMediaSource(queuedVideo.nearestQualityVariantHeight(queueHeight(queuedVideo, targetHeight)))
         }
         lastError = null
         activePluginDataSources
@@ -2541,7 +2569,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
 
         val targetHeight = selectedVideoQuality ?: AUTOMATIC_VIDEO_HEIGHT
         val mediaSources = additions.map { video ->
-            video.buildMediaSource(video.nearestQualityVariantHeight(targetHeight))
+            video.buildMediaSource(video.nearestQualityVariantHeight(queueHeight(video, targetHeight)))
         }
         activePluginDataSources = activePluginDataSources + additions.pluginDataSourceFactories()
         additions.forEachIndexed { additionIndex, video ->
@@ -2843,9 +2871,13 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
         return factory
     }
 
+    private fun idleNeedsPreparation(): Boolean =
+        exoPlayer.playbackState == Player.STATE_IDLE && !connectivityRecoveryPending &&
+            youtubeRuntimeFallbackJob?.isActive != true
+
     override fun togglePlayback() {
         if (exoPlayer.mediaItemCount == 0) return
-        if (exoPlayer.playbackState == Player.STATE_ENDED || !exoPlayer.playWhenReady) resumePlayback()
+        if (idleNeedsPreparation() || exoPlayer.playbackState == Player.STATE_ENDED || !exoPlayer.playWhenReady) resumePlayback()
         else pausePlayback()
         syncPlayback()
     }
@@ -2871,7 +2903,16 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
             artworkHeaders = { uri -> openedVideos.firstOrNull { it.thumbnailUrl == uri }?.thumbnailRequestHeaders.orEmpty() },
             onReady = {
                 if (generation == playStartGeneration && exoPlayer.mediaItemCount > 0) {
-                    if (playWhenReady) exoPlayer.play()
+                    if (playWhenReady) {
+                        if (idleNeedsPreparation()) {
+                            // prepare() retains the current index and position (including a seek
+                            // made after STOP). Reopening the queue would start at zero instead.
+                            freshLoadPending = true
+                            lastError = null
+                            exoPlayer.prepare()
+                        }
+                        if (generation == playStartGeneration) exoPlayer.play()
+                    }
                     syncPlayback()
                 }
             },
@@ -2985,7 +3026,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
             val currentPosition = exoPlayer.currentPosition.coerceAtLeast(0L)
             val shouldPlay = exoPlayer.playWhenReady
             val sources = openedVideos.map { video ->
-                video.buildMediaSource(video.nearestQualityVariantHeight(targetHeight))
+                video.buildMediaSource(video.nearestQualityVariantHeight(if ((requestedHeight ?: 0) == appliedQualityPolicy) queueQuality.forItem(video).takeIf { it > 0 } ?: AUTOMATIC_VIDEO_HEIGHT else targetHeight))
             }
             // Do not advertise the new quality or destroy the previous source until every
             // manifest has parsed successfully. The caller can report a rejected selection.
@@ -3328,7 +3369,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
         _playback.value = EnginePlaybackState(
             currentVideoId = currentVideoId,
             queueVideoIds = queueIds,
-            isPlaying = exoPlayer.playWhenReady && exoPlayer.playbackState != Player.STATE_ENDED,
+            isPlaying = exoPlayer.playWhenReady && !idleNeedsPreparation() && exoPlayer.playbackState != Player.STATE_ENDED,
             isBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING ||
                 connectivityRecoveryPending || (currentVideoId != null && currentVideoId == youtubeFallbackVideoId && !exoPlayer.isPlaying),
             positionMs = exoPlayer.currentPosition.coerceAtLeast(0L),

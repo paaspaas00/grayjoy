@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">Personnalisation</string>
+    <string name="pref_home">Accueil et contenus</string>
+    <string name="pref_data">Téléchargements et sauvegardes</string>
+    <string name="pref_theme">Thème</string>
+    <string name="pref_intro_look">Choisissez la langue, les couleurs et la disposition des commandes.</string>
+    <string name="pref_intro_home">Choisissez la vue de démarrage et le suivi des nouveautés.</string>
+    <string name="pref_intro_player">Réglez la vitesse et choisissez la suite à la fin de la lecture.</string>
+    <string name="pref_intro_gestures">Pincez pour zoomer. Glissez verticalement à gauche pour la luminosité ou à droite pour le volume.</string>
+    <string name="pref_intro_quality">Une résolution plus basse économise les données mobiles.</string>
+    <string name="pref_intro_audio">Choisissez la langue audio et réglez les niveaux sonores.</string>
+    <string name="pref_intro_connections">Identifiez la musique, utilisez les commandes vocales ou connectez votre ordinateur.</string>
+    <string name="pref_intro_privacy">Choisissez les informations et diagnostics à conserver sur cet appareil.</string>
+    <string name="pref_intro_data">Gérez le stockage et transférez votre bibliothèque entre appareils.</string>
+    <string name="pref_hint_autoplay">Lire la prochaine suggestion YouTube sans modifier vos playlists.</string>
+    <string name="pref_hint_speed">1× est la vitesse normale. Réduisez la valeur pour ralentir ou augmentez-la pour accélérer.</string>
+    <string name="pref_hint_resolution">Une résolution supérieure affiche plus de détails mais consomme plus de données.</string>
+    <string name="pref_hint_bitrate">Le mode économique utilise un débit inférieur si disponible.</string>
+    <string name="pref_hint_language">Cette langue est utilisée si une piste correspondante existe.</string>
+    <string name="pref_hint_titles">Choisissez entre les titres originaux et les traductions disponibles.</string>
+    <string name="pref_hint_fetch">Le mode complet consulte chaque page de chaîne et peut prendre plus de temps.</string>
+    <string name="pref_hint_backend">Choisissez le moteur à essayer en premier pour YouTube.</string>
+</resources>

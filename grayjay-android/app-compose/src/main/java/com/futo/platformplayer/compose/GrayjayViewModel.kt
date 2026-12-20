@@ -1745,6 +1745,17 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         }
         followingFeedJob?.cancel()
         val request = followingRequests.next()
+        if (!state.isLibraryLoading && followedChannels.isEmpty()) {
+            _uiState.update { it.copy(
+                followingVideos = emptyList(),
+                followingFeedLoaded = true,
+                followingFeedLoading = false,
+                followingFeedCompleted = 0,
+                followingFeedTotal = 0,
+                followingFeedError = null,
+            ) }
+            return
+        }
         _uiState.update {
             it.copy(
                 followingFeedLoading = true,
@@ -1907,6 +1918,15 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
         homeJob?.cancel()
         homePagingJob?.cancel()
         val loadGeneration = ++homeLoadGeneration
+        // Once the library is ready, an empty follow list is a final result for both
+        // subscription tabs. Do not publish a transient loading state or start a resolver.
+        if (feed.isSubscriptionBased() && !_uiState.value.isLibraryLoading && followedCreatorIds.isEmpty()) {
+            homeFeedCache.remove(feed)
+            homeContinuationCache.remove(feed)
+            homeHasMoreCache.remove(feed)
+            _uiState.update { it.copy(home = HomeUiState(selectedFeed = feed), subscriptionVideos = emptyList()) }
+            return
+        }
         val requestedChart = preferences.youtubeChartCategory
         val requestedChartKey = "$activeProfileId|${youtubeChartCacheKey(getApplication(), requestedChart)}"
         val cachedFeed = homeFeedCache[feed].orEmpty()

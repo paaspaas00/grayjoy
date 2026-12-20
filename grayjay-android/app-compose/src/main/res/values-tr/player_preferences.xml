@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">Ayarlar</string>
+    <string name="preferences_find">Bir ayar ara</string>
+    <string name="gesture_heading">Tam ekran hareketleri</string>
+    <string name="audio_heading">Ses</string>
+    <string name="recognition_silent">Ses algılanmadı. Mikrofonu kontrol edin veya müziğe yaklaşın.</string>
+    <string name="library_recent_playlists">Son oynatılanlar</string>
+    <string-array name="opening_messages">
+        <item>Oynatma hazırlanıyor…</item>
+        <item>Video yükleniyor…</item>
+        <item>Akış kontrol ediliyor…</item>
+        <item>Oynatıcı hazırlanıyor…</item>
+        <item>Biraz daha…</item>
+    </string-array>
+</resources>

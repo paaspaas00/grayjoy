@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">الإعدادات</string>
+    <string name="preferences_find">ابحث عن إعداد</string>
+    <string name="gesture_heading">إيماءات ملء الشاشة</string>
+    <string name="audio_heading">الصوت</string>
+    <string name="recognition_silent">لم يتم رصد صوت. تحقق من الميكروفون أو اقترب من الموسيقى.</string>
+    <string name="library_recent_playlists">شُغّلت مؤخرًا</string>
+    <string-array name="opening_messages">
+        <item>جارٍ تحضير التشغيل…</item>
+        <item>جارٍ تحميل الفيديو…</item>
+        <item>جارٍ فحص البث…</item>
+        <item>جارٍ تجهيز المشغّل…</item>
+        <item>لحظة أخرى…</item>
+    </string-array>
+</resources>

@@ -1529,6 +1529,7 @@ private fun GrayjayAppContent(
             player = player,
             playback = uiState.playback,
             isLoading = uiState.nowPlaying.isLoadingPlayback || uiState.playback.isBuffering,
+            opening = uiState.nowPlaying.isLoadingPlayback,
             isFullscreen = false,
             canGoPrevious = queueIndex > 0 || player.currentPosition > 5_000L,
             canGoNext = queueIndex >= 0 && queueIndex < uiState.playback.queueVideoIds.lastIndex,
@@ -1554,7 +1555,7 @@ private fun GrayjayAppContent(
         onFilterSelectionChange = actions.onSourceFilterSelectionChange,
         home = uiState.home,
         recentPlaylists = remember(uiState.sources, uiState.recentPlaylists, uiState.playlists, uiState.libraryVideos) {
-            if (!uiState.usesMusicPresentation()) return@remember emptyList()
+            if (!uiState.usesMusicPresentation()) return@remember uiState.recentPlaylists.take(5)
             val locals = uiState.playlists.associateBy(PlaylistUiModel::id)
             val watchedAt = uiState.libraryVideos.associate { it.id to it.lastWatchedAt }
             val historical = uiState.playlists.map { playlist ->
@@ -2550,12 +2551,39 @@ private fun GrayjayScaffold(
                 val selectedChannel = page.channel
                 val selectedPlaylist = page.playlist
                 val channelSearchMode = channelSearchModes[selectedChannel?.id] == true
+                val prefsPage = selected == GrayjayDestination.Settings && selectedChannel == null && selectedPlaylist == null
+                var prefsSearch by remember(prefsPage, playback.activeProfileId) { mutableStateOf(false) }
+                var prefsTitle by remember(prefsPage, playback.activeProfileId) { mutableStateOf<Int?>(null) }
+                var prefsBack by remember(prefsPage, playback.activeProfileId) { mutableStateOf<() -> Unit>({}) }
                 Column(Modifier.fillMaxSize()) {
-                Column(Modifier.statusBarsPadding()) {
-                AnimatedVisibility(visible = !channelSearchMode,
+                Column(Modifier.then(if (prefsPage) Modifier.background(MaterialTheme.colorScheme.surfaceContainer) else Modifier).statusBarsPadding()) {
+                AnimatedVisibility(visible = !channelSearchMode && !prefsSearch,
                     enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Column {
-                CenterAlignedTopAppBar(
+                if (prefsPage && prefsTitle != null) {
+                    androidx.compose.material3.TopAppBar(
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        expandedHeight = if (compactChrome) 56.dp else 64.dp,
+                        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                        modifier = Modifier.testTag("browse-top-bar"),
+                        navigationIcon = {
+                            IconButton(onClick = prefsBack, modifier = Modifier.testTag("settings-back")) {
+                                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back))
+                            }
+                        },
+                        title = {
+                            androidx.compose.animation.Crossfade(prefsTitle, animationSpec = tween(160),
+                                label = "settings-title") { title ->
+                                if (title != null) Text(stringResource(title), maxLines = 2,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    style = if (compactChrome) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+                            }
+                        },
+                    )
+                } else CenterAlignedTopAppBar(
+                    colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                        containerColor = if (prefsPage) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface),
                     windowInsets = WindowInsets(0, 0, 0, 0),
                     expandedHeight = if (compactChrome) 56.dp else 64.dp,
                     modifier = Modifier.testTag("browse-top-bar").then(
@@ -2590,7 +2618,7 @@ private fun GrayjayScaffold(
                                 Text(stringResource(R.string.app_name), style = if (compactChrome) MaterialTheme.typography.titleMedium else androidx.compose.material3.LocalTextStyle.current)
                             }
                         } else {
-                            Text(stringResource(selected.titleRes), style = if (compactChrome) MaterialTheme.typography.titleMedium else androidx.compose.material3.LocalTextStyle.current)
+                            if (!prefsPage) Text(stringResource(selected.titleRes), style = if (compactChrome) MaterialTheme.typography.titleMedium else androidx.compose.material3.LocalTextStyle.current)
                         }
                     },
                     navigationIcon = {
@@ -2639,6 +2667,9 @@ private fun GrayjayScaffold(
                                     )
                                 }
                             }
+                            if (prefsPage) Text(stringResource(R.string.preferences_heading),
+                                modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 16.dp),
+                                style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             if (!hasBack && selected == GrayjayDestination.Home && !transitionActive) {
                                 HelpButton()
                             }
@@ -2860,6 +2891,7 @@ private fun GrayjayScaffold(
                         favoriteVideos = remember(playback.libraryVideos) { playback.libraryVideos.filter(VideoUiModel::isWatchLater) },
                         onChannelClick = onChannelClick,
                         home = sourcePresentation.home,
+                        noSubscriptions = !playback.isLibraryLoading && playback.followedCreatorIds.isEmpty(),
                         recentPlaylists = sourcePresentation.recentPlaylists,
                         shuffledPlaylistIds = playback.shuffledPlaylistIds,
                         onPlaylistShuffleChange = playback.onPlaylistShuffleChange,
@@ -2933,6 +2965,7 @@ private fun GrayjayScaffold(
                     )
                     GrayjayDestination.Library -> LibraryScreen(
                         isLoading = playback.isLibraryLoading,
+                        recentPlaylists = sourcePresentation.recentPlaylists,
                         historyEntryGeneration = LocalLibraryEntryGeneration.current,
                         groupHistoryByPlaylist = playback.groupHistoryByPlaylist,
                         onGroupHistoryByPlaylistChange = playback.onGroupHistoryByPlaylistChange,
@@ -2965,6 +2998,12 @@ private fun GrayjayScaffold(
                         onDownloadFocusConsumed = playback.onDownloadFocusConsumed,
                     )
                     GrayjayDestination.Settings -> SettingsScreen(
+                        active = prefsPage && !preview && !transitionActive,
+                        onHeader = { search, title, back ->
+                            prefsSearch = search
+                            prefsTitle = title
+                            prefsBack = back
+                        },
                         sources = sourcePresentation.sources,
                         uiLanguageTag = playback.uiLanguageTag,
                         onUiLanguageChange = playback.onUiLanguageChange,
@@ -3411,6 +3450,7 @@ private fun GrayjayScaffold(
                 player = playback.player,
                 playback = playback.state,
                 isLoading = playback.nowPlaying.isLoadingPlayback || playback.state.isBuffering,
+                opening = playback.nowPlaying.isLoadingPlayback,
                 isFullscreen = false,
                 canGoPrevious = queueIndex > 0 || playback.player.currentPosition > 5_000L,
                 canGoNext = queueIndex >= 0 && queueIndex < playback.state.queueVideoIds.lastIndex,

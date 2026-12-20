@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">Personalization</string>
+    <string name="pref_home">Home and content</string>
+    <string name="pref_data">Downloads and backups</string>
+    <string name="pref_theme">Theme</string>
+    <string name="pref_intro_look">Choose the language, colors and control layout.</string>
+    <string name="pref_intro_home">Choose what appears at startup and how to follow new content.</string>
+    <string name="pref_intro_player">Adjust the speed and choose what happens when playback ends.</string>
+    <string name="pref_intro_gestures">Pinch to zoom. Swipe vertically on the left for brightness or on the right for volume.</string>
+    <string name="pref_intro_quality">Choose a lower resolution on mobile networks to save data.</string>
+    <string name="pref_intro_audio">Choose an audio language and how to balance volume.</string>
+    <string name="pref_intro_connections">Identify music, use voice commands or connect your computer.</string>
+    <string name="pref_intro_privacy">Choose what to remember on this device and which diagnostics to keep.</string>
+    <string name="pref_intro_data">Manage storage and move your library between devices.</string>
+    <string name="pref_hint_autoplay">Play the next YouTube recommendation without changing your playlists.</string>
+    <string name="pref_hint_speed">1× is normal speed. Choose a lower value to slow down or a higher one to speed up.</string>
+    <string name="pref_hint_resolution">Higher resolutions show more detail but use more data.</string>
+    <string name="pref_hint_bitrate">Data saver uses less bandwidth when a lower bitrate is available.</string>
+    <string name="pref_hint_language">This language is used when a matching audio track is available.</string>
+    <string name="pref_hint_titles">Choose whether to show original titles or translations when available.</string>
+    <string name="pref_hint_fetch">Full mode checks each channel page and may take longer.</string>
+    <string name="pref_hint_backend">Choose which engine to try first for YouTube playback.</string>
+</resources>

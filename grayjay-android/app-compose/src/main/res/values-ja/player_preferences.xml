@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">設定</string>
+    <string name="preferences_find">設定を検索</string>
+    <string name="gesture_heading">全画面ジェスチャー</string>
+    <string name="audio_heading">音声</string>
+    <string name="recognition_silent">音が聞こえません。マイクを確認するか音源に近づいてください。</string>
+    <string name="library_recent_playlists">最近再生した項目</string>
+    <string-array name="opening_messages">
+        <item>再生を準備中…</item>
+        <item>動画を読み込み中…</item>
+        <item>ストリームを確認中…</item>
+        <item>プレーヤーを準備中…</item>
+        <item>もう少しお待ちください…</item>
+    </string-array>
+</resources>

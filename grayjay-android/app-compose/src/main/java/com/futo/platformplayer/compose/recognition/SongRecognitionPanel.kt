@@ -52,6 +52,7 @@ internal fun SongRecognitionPanel(visible: Boolean, onDismiss: () -> Unit,
     var denied by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var song by remember { mutableStateOf<RecognizedSong?>(null) }
+    var silent by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
     var finished by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
@@ -80,9 +81,10 @@ internal fun SongRecognitionPanel(visible: Boolean, onDismiss: () -> Unit,
     LaunchedEffect(visible, granted, attempt) {
         if (!visible || !granted) return@LaunchedEffect
         lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
-        song = null; error = false; finished = false; searching = false
+        song = null; error = false; silent = false; finished = false; searching = false
         try { song = recognizer({ level.value = it; searching = false }, { searching = true }) }
         catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: MicrophoneSilent) { silent = true; DiagnosticLog.w("SongRecognition", "Silent input after retry", failure) }
         catch (failure: Exception) { DiagnosticLog.e("SongRecognition", "Recognition failed", failure); error = true }
         finished = true
     }
@@ -145,6 +147,7 @@ internal fun SongRecognitionPanel(visible: Boolean, onDismiss: () -> Unit,
                     Text(stringResource(R.string.recognize_song), style = MaterialTheme.typography.titleLarge)
                     if (song == null) Text(stringResource(when {
                         denied -> R.string.recognition_permission
+                        silent -> R.string.recognition_silent
                         error -> R.string.recognition_error
                         finished -> R.string.recognition_no_match
                         searching -> R.string.recognition_searching

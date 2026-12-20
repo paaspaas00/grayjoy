@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">Ajustes</string>
+    <string name="preferences_find">Busca un ajuste</string>
+    <string name="gesture_heading">Gestos en pantalla completa</string>
+    <string name="audio_heading">Audio</string>
+    <string name="recognition_silent">No se detecta sonido. Revisa el micrófono o acércate a la música.</string>
+    <string name="library_recent_playlists">Reproducidas recientemente</string>
+    <string-array name="opening_messages">
+        <item>Preparando la reproducción…</item>
+        <item>Cargando el vídeo…</item>
+        <item>Comprobando la transmisión…</item>
+        <item>Preparando el reproductor…</item>
+        <item>Un momento más…</item>
+    </string-array>
+</resources>

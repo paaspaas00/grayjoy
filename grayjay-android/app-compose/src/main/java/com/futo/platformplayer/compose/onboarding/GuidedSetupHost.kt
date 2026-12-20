@@ -26,9 +26,10 @@ internal fun GuidedSetupHost(
     var version6UpgradeGuide by remember {
         mutableStateOf(preferences.requiresVersion6UpgradeGuide())
     }
+    var gesturesOnly by rememberSaveable { mutableStateOf(preferences.gesturesPending && !version6UpgradeGuide) }
     val pendingCrash by com.futo.platformplayer.compose.diagnostics.CrashLogStore.pendingCrash.collectAsState()
     var visible by rememberSaveable {
-        mutableStateOf(allowStartupDialogs && (preferences.showOnStartup || version6UpgradeGuide))
+        mutableStateOf(allowStartupDialogs && (preferences.showOnStartup || version6UpgradeGuide || gesturesOnly))
     }
     var page by rememberSaveable { mutableIntStateOf(0) }
     var session by rememberSaveable { mutableIntStateOf(0) }
@@ -43,12 +44,13 @@ internal fun GuidedSetupHost(
         // Saved Activity state from the previous version may restore visible=false. A pending
         // migration wins until the user explicitly completes or closes the guide.
         if (allowStartupDialogs && version6UpgradeGuide) startGuide()
+        else if (allowStartupDialogs && gesturesOnly && !visible) startGuide()
     }
     LaunchedEffect(launcherRequest) {
         if (launcherRequest != handledLauncher) {
             handledLauncher = launcherRequest
             version6UpgradeGuide = preferences.requiresVersion6UpgradeGuide()
-            if (preferences.showOnStartup || version6UpgradeGuide) startGuide()
+            if (preferences.showOnStartup || version6UpgradeGuide || gesturesOnly) startGuide()
             else visible = false
         }
     }
@@ -59,15 +61,19 @@ internal fun GuidedSetupHost(
         }
     }
     CompositionLocalProvider(LocalGuidedSetup provides GuidedSetupControls(
-        open = ::startGuide,
+        open = { gesturesOnly = false; startGuide() },
         sponsorAutomatic = state.sponsorBlockAutomaticSkip,
         setSponsorAutomatic = actions.onSponsorBlockAutomaticSkipChange,
     )) {
         content()
         if (visible && pendingCrash == null) key(session) {
+            CompositionLocalProvider(LocalInteractionControls provides rememberInteractionControls()) {
             GuidedSetupDialog(
                 state, actions, page, { page = it },
+                gesturesOnly = gesturesOnly,
                 onFinish = { neverAgain ->
+                    if (preferences.gesturesPending) preferences.finishGestureGuide()
+                    gesturesOnly = false
                     if (version6UpgradeGuide) {
                         preferences.markVersion6UpgradeGuidePresented()
                         version6UpgradeGuide = false
@@ -77,6 +83,7 @@ internal fun GuidedSetupHost(
                 },
                 onExternalStep = { action -> visible = false; action() },
             )
+            }
         }
     }
 }

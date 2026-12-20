@@ -1,6 +1,9 @@
 package com.futo.platformplayer.compose.ui.screens
 
 import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.selection.toggleable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -14,12 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.automirrored.outlined.VolumeDown
-import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Computer
@@ -28,7 +28,6 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.FileUpload
 import androidx.compose.material.icons.outlined.FastForward
-import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.ClosedCaption
 import androidx.compose.material.icons.outlined.HighQuality
 import androidx.compose.material.icons.outlined.Language
@@ -43,12 +42,9 @@ import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -150,19 +146,13 @@ fun SettingsScreen(
     pcLink: PcLinkUiState = PcLinkUiState(),
     onScanPcPairingQr: () -> Unit = {},
     onRemovePairedComputer: (String) -> Unit = {},
+    active: Boolean = true,
+    onHeader: (Boolean, Int?, () -> Unit) -> Unit = { _, _, _ -> },
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val performance = rememberDevicePerformanceProfile()
-    val compactLayout = compactUi()
-    var showSpeedDialog by rememberSaveable { mutableStateOf(false) }
+    val resources = context.resources
+    var choice by rememberSaveable { mutableStateOf<PreferenceChoice?>(null) }
     var showSponsorBlockDialog by rememberSaveable { mutableStateOf(false) }
-    var showLanguageDialog by rememberSaveable { mutableStateOf(false) }
-    var showQualityDialog by rememberSaveable { mutableStateOf(false) }
-    var showAudioQualityDialog by rememberSaveable { mutableStateOf(false) }
-    var showAudioLanguageDialog by rememberSaveable { mutableStateOf(false) }
-    var showTitleLanguageDialog by rememberSaveable { mutableStateOf(false) }
-    var showYoutubeBackendDialog by rememberSaveable { mutableStateOf(false) }
-    var showSubscriptionFetchDialog by rememberSaveable { mutableStateOf(false) }
     var showStorageManagement by rememberSaveable { mutableStateOf(false) }
     var pendingExportFormatName by rememberSaveable { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(
@@ -174,10 +164,8 @@ fun SettingsScreen(
         if (uri != null && format != null) onExportLibrary(format, uri)
         pendingExportFormatName = null
     }
-    var showThemeDialog by rememberSaveable { mutableStateOf(false) }
     var showNormalizationLevel by rememberSaveable { mutableStateOf(false) }
     var showAutoplayTimer by rememberSaveable { mutableStateOf(false) }
-    var showDuckVolumeDialog by rememberSaveable { mutableStateOf(false) }
     var showPairedComputers by rememberSaveable { mutableStateOf(false) }
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
     var advancedUnlocked by remember { mutableStateOf(com.futo.platformplayer.compose.diagnostics.AdvancedOptions.isUnlocked(context)) }
@@ -186,73 +174,21 @@ fun SettingsScreen(
     val extras = LocalExtraPreferences.current
     val guidedSetup = com.futo.platformplayer.compose.onboarding.LocalGuidedSetup.current
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val groupSpacing = if (performance.compactContent) 10.dp else 16.dp
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    val resources = androidx.compose.ui.platform.LocalContext.current.resources
-    val musicLabels = LocalMusicPresentation.current
-    val matching = androidx.compose.runtime.remember(searchQuery, configuration, musicLabels) {
-        matchingSettings(resources, searchQuery, musicLabels)
-    }
-    val unfilteredList = rememberSettingsListState()
-    val filteredList = androidx.compose.foundation.lazy.rememberLazyListState()
-    androidx.compose.runtime.LaunchedEffect(searchQuery) { filteredList.scrollToItem(0) }
-    androidx.compose.runtime.CompositionLocalProvider(LocalSettingsSearchQuery provides searchQuery) {
-    Column {
-    PreferencesSearchField(searchQuery, { searchQuery = it })
-    LazyColumn(
-        state = if (searchQuery.isBlank()) unfilteredList else filteredList,
-        modifier = Modifier.testTag("settings-list"),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-            if (performance.compactContent) 10.dp else 16.dp,
-        ),
-        verticalArrangement = Arrangement.Top,
-    ) {
-        if (searchQuery.isNotBlank() && matching.isEmpty()) item {
-            Text(stringResource(R.string.settings_no_matches), Modifier.padding(16.dp))
-        }
-        settingsGroup("interaction-features", null, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
-            setting("home-tab-order", "link") { HomeOrderPreference() }
-            setting("live-reminders", "toggle") { LiveReminderPreference() }
-            setting("pinch-zoom", "toggle") { PinchZoomPreference() }
-            setting("mobile-quality", "link") { MobileQualityPreference() }
-            setting("fullscreen-volume-gesture", "toggle") {
-                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
-                ToggleSetting(stringResource(R.string.fullscreen_volume_gesture), stringResource(R.string.fullscreen_volume_gesture_description),
-                    Icons.Outlined.TouchApp, controls.volumeGesture, controls.setVolumeGesture, "fullscreen-volume-gesture")
-            }
-            setting("fullscreen-brightness-gesture", "toggle") {
-                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
-                ToggleSetting(stringResource(R.string.fullscreen_brightness_gesture), stringResource(R.string.fullscreen_brightness_gesture_description),
-                    Icons.Outlined.TouchApp, controls.brightnessGesture, controls.setBrightnessGesture, "fullscreen-brightness-gesture")
-            }
-            setting("left-handed-mode", "toggle") {
-                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
-                ToggleSetting(stringResource(R.string.left_handed_mode), stringResource(R.string.left_handed_description),
-                    Icons.Outlined.TouchApp, controls.leftHanded, controls.setLeftHanded, "left-handed-mode")
-            }
-            setting("song-recognition", "toggle") {
-                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
-                ToggleSetting(stringResource(R.string.recognize_song), stringResource(R.string.recognition_description),
-                    Icons.Outlined.MusicNote, controls.recognitionEnabled, controls.setRecognitionEnabled, "song-recognition")
-            }
-        }
-        settingsGroup("settings-group-1", R.string.settings_appearance, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
+    val directory = PreferenceDirectory().apply {
+        section(PreferencePage.Appearance) {
             setting("app-language", "link") {
                 val systemLanguageLabel = stringResource(R.string.system_default_language)
                 LinkSetting(
                     title = stringResource(R.string.app_language),
-                    description = if (compactLayout) AppLanguageManager.displayName(uiLanguageTag, systemLanguageLabel) else stringResource(
-                        R.string.app_language_description,
-                        AppLanguageManager.displayName(uiLanguageTag, systemLanguageLabel),
-                    ),
+                    description = AppLanguageManager.displayName(uiLanguageTag, systemLanguageLabel),
                     icon = Icons.Outlined.Language,
-                    onClick = { showLanguageDialog = true },
+                    onClick = { choice = PreferenceChoice.Language },
                     testTag = "app-language",
                 )
             }
             setting("theme-mode", "link") {
                 LinkSetting(
-                    title = stringResource(R.string.settings_appearance),
+                    title = stringResource(R.string.pref_theme),
                     description = stringResource(
                         when (themeMode) {
                             ThemeMode.System -> R.string.automatic
@@ -261,7 +197,7 @@ fun SettingsScreen(
                         },
                     ),
                     icon = Icons.Outlined.DarkMode,
-                    onClick = { showThemeDialog = true },
+                    onClick = { choice = PreferenceChoice.Theme },
                     testTag = "theme-mode",
                 )
             }
@@ -275,42 +211,67 @@ fun SettingsScreen(
                     testTag = "toggle-dynamic-colors",
                 )
             }
-        }
-        settingsGroup("settings-group-2", R.string.settings_playback, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
+            setting("left-handed-mode", "toggle") {
+                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
+                ToggleSetting(stringResource(R.string.left_handed_mode), stringResource(R.string.left_handed_description),
+                    Icons.Outlined.TouchApp, controls.leftHanded, controls.setLeftHanded, "left-handed-mode")
+            }
             setting("one-handed-player", "toggle") {
                 ToggleSetting(stringResource(R.string.one_handed_player), stringResource(R.string.one_handed_player_description),
                     Icons.Outlined.TouchApp, extras.oneHandedPlayerEnabled, extras.onOneHandedPlayerChange, "one-handed-player")
             }
-            setting("audio-normalization", "toggle") {
-                ToggleSetting(stringResource(R.string.audio_normalization), stringResource(R.string.audio_normalization_description),
-                    Icons.Outlined.MusicNote, extras.audioNormalizationEnabled, extras.onAudioNormalizationChange, "audio-normalization")
+        }
+        section(PreferencePage.Home) {
+            setting("home-tab-order", "link") { HomeOrderPreference() }
+            setting("subscription-fetch-mode", "link") {
+                LinkSetting(
+                    title = stringResource(R.string.subscription_fetch_mode),
+                    description = stringResource(
+                        when (subscriptionFetchMode) {
+                            SubscriptionFetchMode.Fast -> R.string.subscription_fetch_fast
+                            SubscriptionFetchMode.Complete -> R.string.subscription_fetch_complete
+                        },
+                    ),
+                    icon = Icons.Outlined.Speed,
+                    onClick = { choice = PreferenceChoice.SubscriptionFetch },
+                    testTag = "subscription-fetch-mode",
+                )
             }
-            setting("audio-normalization-level", "link") {
-                LinkSetting(stringResource(R.string.audio_normalization_level), "${extras.audioNormalizationTargetLufs} LUFS",
-                    Icons.Outlined.MusicNote, { showNormalizationLevel = true }, "audio-normalization-level")
+            setting("live-reminders", "toggle") { LiveReminderPreference() }
+            setting("show-recommendations", "toggle") {
+                ToggleSetting(
+                    title = stringResource(R.string.show_recommendations),
+                    description = stringResource(R.string.show_recommendations_description),
+                    icon = Icons.Outlined.Recommend,
+                    checked = showRecommendations,
+                    onCheckedChange = onShowRecommendationsChange,
+                    testTag = "show-recommendations",
+                )
             }
-            if (supportsShortsFeedPlayer(configuration.screenWidthDp, configuration.screenHeightDp, configuration.smallestScreenWidthDp)) setting("brainrot-shorts", "toggle") {
-                ToggleSetting(stringResource(R.string.brainrot_shorts), stringResource(R.string.brainrot_shorts_description), Icons.Outlined.PictureInPicture,
-                    extras.brainrotEnabled, extras.onBrainrotChange, "brainrot-shorts")
+            setting("video-title-language", "link") {
+                LinkSetting(
+                    title = stringResource(R.string.video_title_language),
+                    description = stringResource(
+                        when (videoTitleLanguageMode) {
+                            VideoTitleLanguageMode.Original -> R.string.prefer_original_title
+                            VideoTitleLanguageMode.AppLanguage -> R.string.use_app_language_for_titles
+                        },
+                    ),
+                    icon = Icons.Outlined.Language,
+                    onClick = { choice = PreferenceChoice.TitleLanguage },
+                    testTag = "video-title-language",
+                )
             }
+        }
+        section(PreferencePage.Playback) {
             setting("default-playback-speed", "link") {
                 LinkSetting(
                     title = stringResource(R.string.default_playback_speed),
                     description = "${defaultPlaybackSpeed}x",
                     icon = Icons.Outlined.Speed,
-                    onClick = { showSpeedDialog = true },
+                    onClick = { choice = PreferenceChoice.Speed },
                     testTag = "default-playback-speed",
                 )
-            }
-            setting("youtube-autoplay", "toggle") {
-                ToggleSetting(stringResource(R.string.youtube_autoplay), stringResource(R.string.youtube_autoplay_description),
-                    Icons.Outlined.PlayArrow, extras.youtubeAutoplayEnabled, extras.onYoutubeAutoplayChange, "youtube-autoplay")
-            }
-            setting("youtube-autoplay-timer", "link") {
-                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
-                LinkSetting(stringResource(R.string.youtube_autoplay_timer),
-                    stringResource(R.string.seconds_value, controls.autoplayDelaySeconds),
-                    Icons.Outlined.Speed, { showAutoplayTimer = true }, "youtube-autoplay-timer")
             }
             setting("per-channel-playback-speed", "toggle") {
                 ToggleSetting(
@@ -332,6 +293,16 @@ fun SettingsScreen(
                     testTag = "hold-to-speed",
                 )
             }
+            setting("youtube-autoplay", "toggle") {
+                ToggleSetting(stringResource(R.string.youtube_autoplay), stringResource(R.string.pref_hint_autoplay),
+                    Icons.Outlined.PlayArrow, extras.youtubeAutoplayEnabled, extras.onYoutubeAutoplayChange, "youtube-autoplay")
+            }
+            setting("youtube-autoplay-timer", "link") {
+                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
+                LinkSetting(stringResource(R.string.youtube_autoplay_timer),
+                    stringResource(R.string.seconds_value, controls.autoplayDelaySeconds),
+                    Icons.Outlined.Speed, { showAutoplayTimer = true }, "youtube-autoplay-timer")
+            }
             setting("sponsorblock", "link") {
                 LinkSetting(
                     title = stringResource(R.string.sponsorblock),
@@ -343,97 +314,9 @@ fun SettingsScreen(
                     testTag = "sponsorblock-settings",
                 )
             }
-            setting("preferred-video-quality", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.preferred_quality),
-                    description = if (preferredVideoQuality == 0) {
-                        stringResource(R.string.automatic)
-                    } else {
-                        stringResource(R.string.quality_maximum, preferredVideoQuality)
-                    },
-                    icon = Icons.Outlined.HighQuality,
-                    onClick = { showQualityDialog = true },
-                    testTag = "preferred-video-quality",
-                )
-            }
-        }
-        settingsGroup("settings-group-3", null, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
-            setting("preferred-audio-quality", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.preferred_audio_quality),
-                    description = stringResource(
-                        if (preferredAudioBitrate == Int.MAX_VALUE) {
-                            R.string.high_quality
-                        } else {
-                            R.string.low_data
-                        },
-                    ),
-                    icon = Icons.Outlined.MusicNote,
-                    onClick = { showAudioQualityDialog = true },
-                    testTag = "preferred-audio-quality",
-                )
-            }
-            setting("preferred-audio-language", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.primary_audio_language),
-                    description = audioLanguageDisplayName(preferredAudioLanguage),
-                    icon = Icons.Outlined.Language,
-                    onClick = { showAudioLanguageDialog = true },
-                    testTag = "preferred-audio-language",
-                )
-            }
-            setting("prefer-original-audio", "toggle") {
-                ToggleSetting(
-                    title = stringResource(R.string.prefer_original_audio),
-                    description = stringResource(R.string.prefer_original_audio_description),
-                    icon = Icons.Outlined.Language,
-                    checked = preferOriginalAudio,
-                    onCheckedChange = onPreferOriginalAudioChange,
-                    testTag = "prefer-original-audio",
-                )
-            }
-            setting("prefer-newpipe-youtube-playback", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.youtube_backend),
-                    description = stringResource(
-                        if (preferNewPipeForYoutubePlayback) {
-                            R.string.newpipe_backend
-                        } else {
-                            R.string.grayjay_plugin_backend
-                        },
-                    ),
-                    icon = Icons.Outlined.SwapHoriz,
-                    onClick = { showYoutubeBackendDialog = true },
-                    testTag = "prefer-newpipe-youtube-playback",
-                )
-            }
-            setting("subscription-fetch-mode", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.subscription_fetch_mode),
-                    description = stringResource(
-                        when (subscriptionFetchMode) {
-                            SubscriptionFetchMode.Fast -> R.string.subscription_fetch_fast
-                            SubscriptionFetchMode.Complete -> R.string.subscription_fetch_complete
-                        },
-                    ),
-                    icon = Icons.Outlined.Speed,
-                    onClick = { showSubscriptionFetchDialog = true },
-                    testTag = "subscription-fetch-mode",
-                )
-            }
-            setting("video-title-language", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.video_title_language),
-                    description = stringResource(
-                        when (videoTitleLanguageMode) {
-                            VideoTitleLanguageMode.Original -> R.string.prefer_original_title
-                            VideoTitleLanguageMode.AppLanguage -> R.string.use_app_language_for_titles
-                        },
-                    ),
-                    icon = Icons.Outlined.Language,
-                    onClick = { showTitleLanguageDialog = true },
-                    testTag = "video-title-language",
-                )
+            if (supportsShortsFeedPlayer(configuration.screenWidthDp, configuration.screenHeightDp, configuration.smallestScreenWidthDp)) setting("brainrot-shorts", "toggle") {
+                ToggleSetting(stringResource(R.string.brainrot_shorts), stringResource(R.string.brainrot_shorts_description), Icons.Outlined.PictureInPicture,
+                    extras.brainrotEnabled, extras.onBrainrotChange, "brainrot-shorts")
             }
             setting("sticky-captions", "toggle") {
                 ToggleSetting(
@@ -443,6 +326,16 @@ fun SettingsScreen(
                     checked = stickyCaptionsEnabled,
                     onCheckedChange = onStickyCaptionsChange,
                     testTag = "sticky-captions",
+                )
+            }
+            setting("picture-in-picture", "toggle") {
+                ToggleSetting(
+                    title = stringResource(R.string.picture_in_picture),
+                    description = stringResource(R.string.picture_in_picture_description),
+                    icon = Icons.Outlined.PictureInPicture,
+                    checked = pictureInPictureEnabled,
+                    onCheckedChange = onPictureInPictureChange,
+                    testTag = "picture-in-picture",
                 )
             }
             setting("keep-screen-awake", "toggle") {
@@ -456,28 +349,92 @@ fun SettingsScreen(
                 )
             }
         }
-        settingsGroup("settings-group-4", null, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
-            setting("picture-in-picture", "toggle") {
-                ToggleSetting(
-                    title = stringResource(R.string.picture_in_picture),
-                    description = stringResource(R.string.picture_in_picture_description),
-                    icon = Icons.Outlined.PictureInPicture,
-                    checked = pictureInPictureEnabled,
-                    onCheckedChange = onPictureInPictureChange,
-                    testTag = "picture-in-picture",
+        section(PreferencePage.Gestures) {
+            setting("pinch-zoom", "toggle") { PinchZoomPreference() }
+            setting("fullscreen-brightness-gesture", "toggle") {
+                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
+                ToggleSetting(stringResource(R.string.fullscreen_brightness_gesture), stringResource(R.string.fullscreen_brightness_gesture_description),
+                    Icons.Outlined.TouchApp, controls.brightnessGesture, controls.setBrightnessGesture, "fullscreen-brightness-gesture")
+            }
+            setting("fullscreen-volume-gesture", "toggle") {
+                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
+                ToggleSetting(stringResource(R.string.fullscreen_volume_gesture), stringResource(R.string.fullscreen_volume_gesture_description),
+                    Icons.Outlined.TouchApp, controls.volumeGesture, controls.setVolumeGesture, "fullscreen-volume-gesture")
+            }
+        }
+        section(PreferencePage.Quality) {
+            setting("preferred-video-quality", "link") {
+                LinkSetting(
+                    title = stringResource(R.string.preferred_quality),
+                    description = if (preferredVideoQuality == 0) {
+                        stringResource(R.string.automatic)
+                    } else {
+                        stringResource(R.string.quality_maximum, preferredVideoQuality)
+                    },
+                    icon = Icons.Outlined.HighQuality,
+                    onClick = { choice = PreferenceChoice.Quality },
+                    testTag = "preferred-video-quality",
                 )
             }
-            setting("automatic-playlist-downloads", "toggle") {
-                ToggleSetting(
-                    title = stringResource(R.string.automatic_playlist_downloads),
+            setting("mobile-quality", "link") { MobileQualityPreference { choice = PreferenceChoice.Mobile } }
+            setting("preferred-audio-quality", "link") {
+                LinkSetting(
+                    title = stringResource(R.string.preferred_audio_quality),
                     description = stringResource(
-                        R.string.automatic_playlist_downloads_description,
+                        if (preferredAudioBitrate == Int.MAX_VALUE) {
+                            R.string.high_quality
+                        } else {
+                            R.string.low_data
+                        },
                     ),
-                    icon = Icons.Outlined.Download,
-                    checked = automaticPlaylistDownloadsEnabled,
-                    onCheckedChange = onAutomaticPlaylistDownloadsChange,
-                    testTag = "automatic-playlist-downloads",
+                    icon = Icons.Outlined.MusicNote,
+                    onClick = { choice = PreferenceChoice.AudioQuality },
+                    testTag = "preferred-audio-quality",
                 )
+            }
+            setting("prefer-newpipe-youtube-playback", "link") {
+                LinkSetting(
+                    title = stringResource(R.string.youtube_backend),
+                    description = stringResource(
+                        if (preferNewPipeForYoutubePlayback) {
+                            R.string.newpipe_backend
+                        } else {
+                            R.string.grayjay_plugin_backend
+                        },
+                    ),
+                    icon = Icons.Outlined.SwapHoriz,
+                    onClick = { choice = PreferenceChoice.YoutubeBackend },
+                    testTag = "prefer-newpipe-youtube-playback",
+                )
+            }
+        }
+        section(PreferencePage.Audio) {
+            setting("preferred-audio-language", "link") {
+                LinkSetting(
+                    title = stringResource(R.string.primary_audio_language),
+                    description = audioLanguageDisplayName(preferredAudioLanguage),
+                    icon = Icons.Outlined.Language,
+                    onClick = { choice = PreferenceChoice.AudioLanguage },
+                    testTag = "preferred-audio-language",
+                )
+            }
+            setting("prefer-original-audio", "toggle") {
+                ToggleSetting(
+                    title = stringResource(R.string.prefer_original_audio),
+                    description = stringResource(R.string.prefer_original_audio_description),
+                    icon = Icons.Outlined.Language,
+                    checked = preferOriginalAudio,
+                    onCheckedChange = onPreferOriginalAudioChange,
+                    testTag = "prefer-original-audio",
+                )
+            }
+            setting("audio-normalization", "toggle") {
+                ToggleSetting(stringResource(R.string.audio_normalization), stringResource(R.string.audio_normalization_description),
+                    Icons.Outlined.MusicNote, extras.audioNormalizationEnabled, extras.onAudioNormalizationChange, "audio-normalization")
+            }
+            setting("audio-normalization-level", "link") {
+                LinkSetting(stringResource(R.string.audio_normalization_level), "${extras.audioNormalizationTargetLufs} LUFS",
+                    Icons.Outlined.MusicNote, { showNormalizationLevel = true }, "audio-normalization-level")
             }
             setting("other-audio-ducking", "toggle") {
                 ToggleSetting(
@@ -497,93 +454,21 @@ fun SettingsScreen(
                         otherAudioDuckVolumePercent,
                     ),
                     icon = Icons.AutoMirrored.Outlined.VolumeDown,
-                    onClick = { showDuckVolumeDialog = true },
+                    onClick = { choice = PreferenceChoice.DuckVolume },
                     testTag = "other-audio-duck-volume",
                 )
             }
         }
-        settingsGroup("settings-group-5", R.string.settings_content, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
-            setting("show-recommendations", "toggle") {
-                ToggleSetting(
-                    title = stringResource(R.string.show_recommendations),
-                    description = stringResource(R.string.show_recommendations_description),
-                    icon = Icons.Outlined.Recommend,
-                    checked = showRecommendations,
-                    onCheckedChange = onShowRecommendationsChange,
-                    testTag = "show-recommendations",
-                )
+        section(PreferencePage.Connections) {
+            setting("song-recognition", "toggle") {
+                val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
+                ToggleSetting(stringResource(R.string.recognize_song), stringResource(R.string.recognition_description),
+                    Icons.Outlined.MusicNote, controls.recognitionEnabled, controls.setRecognitionEnabled, "song-recognition")
             }
-            setting("search-history", "toggle") {
-                ToggleSetting(
-                    title = stringResource(R.string.search_history),
-                    description = stringResource(R.string.search_history_description),
-                    icon = Icons.Outlined.Search,
-                    checked = searchHistoryEnabled,
-                    onCheckedChange = onSearchHistoryChange,
-                    testTag = "search-history",
-                )
+            setting("voice-preferences", "link") {
+                LinkSetting(stringResource(R.string.voice_control), stringResource(R.string.voice_control_description),
+                    Icons.Outlined.MusicNote, { showVoiceControl = true }, "voice-control-settings")
             }
-        }
-        settingsGroup("settings-group-6", R.string.settings_privacy, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
-            setting("toggle-private-session", "toggle") {
-                ToggleSetting(
-                    title = stringResource(R.string.private_session),
-                    description = stringResource(R.string.private_session_description),
-                    icon = Icons.Outlined.CloudOff,
-                    checked = privateSessionEnabled,
-                    onCheckedChange = onPrivateSessionChange,
-                    testTag = "toggle-private-session",
-                )
-            }
-            setting("privacy-controls", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.privacy_controls),
-                    description = stringResource(R.string.privacy_controls_description),
-                    icon = Icons.Outlined.PrivacyTip,
-                    onClick = {},
-                    testTag = "privacy-controls",
-                )
-            }
-            setting("crash-logging", "toggle") {
-                ToggleSetting(
-                    title = stringResource(R.string.save_crash_logs),
-                    description = stringResource(R.string.save_crash_logs_description),
-                    icon = Icons.Outlined.BugReport,
-                    checked = crashLoggingEnabled,
-                    onCheckedChange = onCrashLoggingChange,
-                    testTag = "crash-logging",
-                )
-            }
-            setting("share-diagnostics", "link") {
-                com.futo.platformplayer.compose.diagnostics.ShareDiagnosticsButton()
-            }
-            setting("crash-downloads-copy", "toggle") {
-                ToggleSetting(
-                    title = stringResource(R.string.crash_logs_downloads),
-                    description = stringResource(R.string.crash_logs_downloads_description),
-                    icon = Icons.Outlined.Download,
-                    checked = crashLogsDownloadsCopy,
-                    onCheckedChange = onCrashLogsDownloadsCopyChange,
-                    testTag = "crash-downloads-copy",
-                )
-            }
-        }
-        settingsGroup("settings-group-7", R.string.settings_sources, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
-            setting("manage-sources", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.manage_sources),
-                    description = pluralStringResource(
-                        R.plurals.active_on_device,
-                        activeSourceCount,
-                        activeSourceCount,
-                    ),
-                    icon = Icons.Outlined.Extension,
-                    onClick = onManageSources,
-                    testTag = "manage-sources",
-                )
-            }
-        }
-        settingsGroup("settings-group-8", R.string.settings_connections, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
             setting("paired-computers", "link") {
                 LinkSetting(
                     title = stringResource(R.string.paired_computers),
@@ -597,7 +482,75 @@ fun SettingsScreen(
                 )
             }
         }
-        settingsGroup("settings-group-9", R.string.settings_data, groupSpacing, matches = { searchQuery.isBlank() || it in matching }) {
+        section(PreferencePage.Privacy) {
+            setting("toggle-private-session", "toggle") {
+                ToggleSetting(
+                    title = stringResource(R.string.private_session),
+                    description = stringResource(R.string.private_session_description),
+                    icon = Icons.Outlined.CloudOff,
+                    checked = privateSessionEnabled,
+                    onCheckedChange = onPrivateSessionChange,
+                    testTag = "toggle-private-session",
+                )
+            }
+            setting("search-history", "toggle") {
+                ToggleSetting(
+                    title = stringResource(R.string.search_history),
+                    description = stringResource(R.string.search_history_description),
+                    icon = Icons.Outlined.Search,
+                    checked = searchHistoryEnabled,
+                    onCheckedChange = onSearchHistoryChange,
+                    testTag = "search-history",
+                )
+            }
+            setting("crash-logging", "toggle") {
+                ToggleSetting(
+                    title = stringResource(R.string.save_crash_logs),
+                    description = stringResource(R.string.save_crash_logs_description),
+                    icon = Icons.Outlined.BugReport,
+                    checked = crashLoggingEnabled,
+                    onCheckedChange = onCrashLoggingChange,
+                    testTag = "crash-logging",
+                )
+            }
+            setting("crash-downloads-copy", "toggle") {
+                ToggleSetting(
+                    title = stringResource(R.string.crash_logs_downloads),
+                    description = stringResource(R.string.crash_logs_downloads_description),
+                    icon = Icons.Outlined.Download,
+                    checked = crashLogsDownloadsCopy,
+                    onCheckedChange = onCrashLogsDownloadsCopyChange,
+                    testTag = "crash-downloads-copy",
+                )
+            }
+            setting("share-diagnostics", "link") {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                    com.futo.platformplayer.compose.diagnostics.ShareDiagnosticsButton()
+                }
+            }
+        }
+        section(PreferencePage.Data) {
+            setting("automatic-playlist-downloads", "toggle") {
+                ToggleSetting(
+                    title = stringResource(R.string.automatic_playlist_downloads),
+                    description = stringResource(
+                        R.string.automatic_playlist_downloads_description,
+                    ),
+                    icon = Icons.Outlined.Download,
+                    checked = automaticPlaylistDownloadsEnabled,
+                    onCheckedChange = onAutomaticPlaylistDownloadsChange,
+                    testTag = "automatic-playlist-downloads",
+                )
+            }
+            setting("storage-management", "link") {
+                LinkSetting(
+                    title = stringResource(R.string.storage_management),
+                    description = stringResource(R.string.storage_management_description),
+                    icon = Icons.Outlined.Storage,
+                    onClick = { showStorageManagement = true },
+                    testTag = "storage-management",
+                )
+            }
             setting("import-grayjay-database", "link") {
                 LinkSetting(
                     title = stringResource(R.string.import_grayjay_database),
@@ -614,15 +567,6 @@ fun SettingsScreen(
                     icon = Icons.Outlined.FileUpload,
                     onClick = onImportNewPipeDatabase,
                     testTag = "import-newpipe-database",
-                )
-            }
-            setting("storage-management", "link") {
-                LinkSetting(
-                    title = stringResource(R.string.storage_management),
-                    description = stringResource(R.string.storage_management_description),
-                    icon = Icons.Outlined.Storage,
-                    onClick = { showStorageManagement = true },
-                    testTag = "storage-management",
                 )
             }
             setting("export-grayjay-data", "link") {
@@ -650,19 +594,42 @@ fun SettingsScreen(
                 )
             }
         }
-        if (searchQuery.isBlank() || "guided-setup" in matching) item(key = "guided-setup") {
+    }
+    val direct = SettingsGroupScope().apply {
+        setting("manage-sources", "link") {
+            LinkSetting(
+                title = stringResource(R.string.manage_sources),
+                description = pluralStringResource(
+                    R.plurals.active_on_device,
+                    activeSourceCount,
+                    activeSourceCount,
+                ),
+                icon = Icons.Outlined.Extension,
+                onClick = onManageSources,
+                testTag = "manage-sources",
+            )
+        }
+        setting("guided-setup", "link") {
             LinkSetting(stringResource(R.string.setup_title), stringResource(R.string.setup_reopen),
                 ImageVector.vectorResource(R.drawable.ic_wizard), guidedSetup.open, "open-guided-setup")
         }
-        if (advancedUnlocked && (searchQuery.isBlank() || "advanced-preferences" in matching)) item(key = "advanced-preferences") {
+        if (advancedUnlocked) setting("advanced-preferences", "link") {
             LinkSetting(stringResource(R.string.advanced_settings), stringResource(R.string.advanced_settings_description), Icons.Outlined.BugReport,
                 { showAdvanced = true }, "advanced-settings")
         }
-        if (searchQuery.isBlank() || "voice-preferences" in matching) item(key = "voice-preferences") {
-            LinkSetting(stringResource(R.string.voice_control), stringResource(R.string.voice_control_description),
-                Icons.Outlined.MusicNote, { showVoiceControl = true }, "voice-control-settings")
-        }
-        if (searchQuery.isBlank()) item {
+    }
+    val mobile = com.futo.platformplayer.compose.rememberPlaybackOptions()
+    val summaries = mapOf(
+        PreferencePage.Appearance to stringResource(when (themeMode) {
+            ThemeMode.System -> R.string.automatic
+            ThemeMode.Light -> R.string.use_light_theme
+            ThemeMode.Dark -> R.string.use_dark_theme
+        }),
+        PreferencePage.Playback to "${stringResource(R.string.playback_speed)} · ${defaultPlaybackSpeed.toString().removeSuffix(".0")}×",
+        PreferencePage.Audio to "${stringResource(R.string.audio_language)} · ${audioLanguageDisplayName(preferredAudioLanguage)}",
+    )
+    PreferenceBrowser(directory, direct.rows, summaries, choice, { choice = null }, active, onHeader,
+        footer = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -707,11 +674,127 @@ fun SettingsScreen(
                     )
                 }
             }
+        },
+    ) { selection ->
+        when (selection) {
+            PreferenceChoice.Theme -> PreferenceChoices(selection,
+                    choices = listOf(
+                        ThemeMode.System to stringResource(R.string.automatic),
+                        ThemeMode.Light to stringResource(R.string.use_light_theme),
+                        ThemeMode.Dark to stringResource(R.string.use_dark_theme),
+                    ),
+                    selected = themeMode,
+                    onChoose = {
+                        onThemeModeChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.Language -> PreferenceChoices(selection,
+                    description = stringResource(R.string.app_language_description, AppLanguageManager.displayName(uiLanguageTag, stringResource(R.string.system_default_language))),
+                    choices = listOf(
+                        AppLanguageManager.SYSTEM_LANGUAGE_TAG to
+                            stringResource(R.string.system_default_language),
+                    ) + AppLanguageManager.supportedLanguages.map { it.tag to it.nativeName },
+                    selected = uiLanguageTag,
+                    onChoose = {
+                        choice = null
+                        onUiLanguageChange(it)
+                    },
+                )
+            PreferenceChoice.Speed -> PreferenceChoices(selection,
+                    choices = listOf(0.5f to "0.5x", 0.75f to "0.75x", 1f to "1x", 1.25f to "1.25x", 1.5f to "1.5x", 2f to "2x"),
+                    selected = defaultPlaybackSpeed,
+                    onChoose = {
+                        onDefaultPlaybackSpeedChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.Quality -> PreferenceChoices(selection,
+                    choices = listOf(0 to stringResource(R.string.automatic), 2160 to "2160p", 1440 to "1440p", 1080 to "1080p", 720 to "720p", 480 to "480p", 360 to "360p"),
+                    selected = preferredVideoQuality,
+                    onChoose = {
+                        onPreferredVideoQualityChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.AudioQuality -> PreferenceChoices(selection,
+                    choices = listOf(
+                        Int.MAX_VALUE to stringResource(R.string.high_quality),
+                        1 to stringResource(R.string.low_data),
+                    ),
+                    selected = preferredAudioBitrate,
+                    onChoose = {
+                        onPreferredAudioBitrateChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.AudioLanguage -> PreferenceChoices(selection,
+                    choices = supportedAudioLanguageCodes.map { language ->
+                        language to audioLanguageDisplayName(language)
+                    },
+                    selected = preferredAudioLanguage,
+                    onChoose = {
+                        onPreferredAudioLanguageChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.TitleLanguage -> PreferenceChoices(selection,
+                    choices = listOf(
+                        VideoTitleLanguageMode.Original to stringResource(R.string.prefer_original_title),
+                        VideoTitleLanguageMode.AppLanguage to stringResource(R.string.use_app_language_for_titles),
+                    ),
+                    selected = videoTitleLanguageMode,
+                    onChoose = {
+                        onVideoTitleLanguageModeChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.SubscriptionFetch -> PreferenceChoices(selection,
+                    choices = listOf(
+                        SubscriptionFetchMode.Fast to stringResource(R.string.subscription_fetch_fast),
+                        SubscriptionFetchMode.Complete to stringResource(
+                            R.string.subscription_fetch_complete,
+                        ),
+                    ),
+                    selected = subscriptionFetchMode,
+                    onChoose = {
+                        onSubscriptionFetchModeChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.YoutubeBackend -> PreferenceChoices(selection,
+                    choices = listOf(
+                        true to stringResource(R.string.newpipe_backend),
+                        false to stringResource(R.string.grayjay_plugin_backend),
+                    ),
+                    selected = preferNewPipeForYoutubePlayback,
+                    onChoose = {
+                        onPreferNewPipeForYoutubePlaybackChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.DuckVolume -> PreferenceChoices(selection,
+                    choices = listOf(20, 25, 35, 45, 55, 65).map { percent ->
+                        percent to stringResource(R.string.reduced_playback_volume_value, percent)
+                    },
+                    selected = otherAudioDuckVolumePercent,
+                    onChoose = {
+                        onOtherAudioDuckVolumeChange(it)
+                        choice = null
+                    },
+                )
+            PreferenceChoice.Mobile -> PreferenceChoices(selection,
+                choices = listOf(-1, 0, 144, 240, 360, 480, 720, 1080, 1440, 2160).map { value ->
+                    value to when (value) {
+                        -1 -> stringResource(R.string.mobile_quality_same)
+                        0 -> stringResource(R.string.automatic)
+                        else -> "${value}p"
+                    }
+                },
+                selected = mobile.mobileQuality,
+                onChoose = { mobile.mobileQuality = it; choice = null },
+            )
         }
-    }
-
-    }
-
     }
     if (showAdvanced) AdvancedPreferencesDialog(sources, onDismiss = { showAdvanced = false })
     if (showVoiceControl) VoiceControlPreferences(onDismiss = { showVoiceControl = false })
@@ -755,126 +838,6 @@ fun SettingsScreen(
         val controls = com.futo.platformplayer.compose.ui.LocalInteractionControls.current
         AutoplayTimerDialog(controls.autoplayDelaySeconds, controls.setAutoplayDelay) { showAutoplayTimer = false }
     }
-    if (showThemeDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.settings_appearance),
-            choices = listOf(
-                ThemeMode.System to stringResource(R.string.automatic),
-                ThemeMode.Light to stringResource(R.string.use_light_theme),
-                ThemeMode.Dark to stringResource(R.string.use_dark_theme),
-            ),
-            selected = themeMode,
-            onDismiss = { showThemeDialog = false },
-            onChoose = {
-                onThemeModeChange(it)
-                showThemeDialog = false
-            },
-        )
-    }
-
-    if (showLanguageDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.app_language),
-            description = stringResource(R.string.app_language_description, AppLanguageManager.displayName(uiLanguageTag, stringResource(R.string.system_default_language))),
-            choices = listOf(
-                AppLanguageManager.SYSTEM_LANGUAGE_TAG to
-                    stringResource(R.string.system_default_language),
-            ) + AppLanguageManager.supportedLanguages.map { it.tag to it.nativeName },
-            selected = uiLanguageTag,
-            onDismiss = { showLanguageDialog = false },
-            onChoose = {
-                showLanguageDialog = false
-                onUiLanguageChange(it)
-            },
-        )
-    }
-
-    if (showSpeedDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.default_playback_speed),
-            choices = listOf(0.5f to "0.5x", 0.75f to "0.75x", 1f to "1x", 1.25f to "1.25x", 1.5f to "1.5x", 2f to "2x"),
-            selected = defaultPlaybackSpeed,
-            onDismiss = { showSpeedDialog = false },
-            onChoose = {
-                onDefaultPlaybackSpeedChange(it)
-                showSpeedDialog = false
-            },
-        )
-    }
-    if (showQualityDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.preferred_video_quality),
-            choices = listOf(0 to stringResource(R.string.automatic), 2160 to "2160p", 1440 to "1440p", 1080 to "1080p", 720 to "720p", 480 to "480p", 360 to "360p"),
-            selected = preferredVideoQuality,
-            onDismiss = { showQualityDialog = false },
-            onChoose = {
-                onPreferredVideoQualityChange(it)
-                showQualityDialog = false
-            },
-        )
-    }
-    if (showAudioQualityDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.preferred_audio_quality),
-            choices = listOf(
-                Int.MAX_VALUE to stringResource(R.string.high_quality),
-                1 to stringResource(R.string.low_data),
-            ),
-            selected = preferredAudioBitrate,
-            onDismiss = { showAudioQualityDialog = false },
-            onChoose = {
-                onPreferredAudioBitrateChange(it)
-                showAudioQualityDialog = false
-            },
-        )
-    }
-    if (showAudioLanguageDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.primary_audio_language),
-            choices = supportedAudioLanguageCodes.map { language ->
-                language to audioLanguageDisplayName(language)
-            },
-            selected = preferredAudioLanguage,
-            onDismiss = { showAudioLanguageDialog = false },
-            onChoose = {
-                onPreferredAudioLanguageChange(it)
-                showAudioLanguageDialog = false
-            },
-        )
-    }
-    if (showTitleLanguageDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.video_title_language),
-            choices = listOf(
-                VideoTitleLanguageMode.Original to stringResource(R.string.prefer_original_title),
-                VideoTitleLanguageMode.AppLanguage to stringResource(R.string.use_app_language_for_titles),
-            ),
-            selected = videoTitleLanguageMode,
-            onDismiss = { showTitleLanguageDialog = false },
-            onChoose = {
-                onVideoTitleLanguageModeChange(it)
-                showTitleLanguageDialog = false
-            },
-        )
-    }
-
-    if (showSubscriptionFetchDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.subscription_fetch_mode),
-            choices = listOf(
-                SubscriptionFetchMode.Fast to stringResource(R.string.subscription_fetch_fast),
-                SubscriptionFetchMode.Complete to stringResource(
-                    R.string.subscription_fetch_complete,
-                ),
-            ),
-            selected = subscriptionFetchMode,
-            onDismiss = { showSubscriptionFetchDialog = false },
-            onChoose = {
-                onSubscriptionFetchModeChange(it)
-                showSubscriptionFetchDialog = false
-            },
-        )
-    }
     if (showStorageManagement) {
         StorageManagementScreen(
             videos = libraryVideos,
@@ -882,35 +845,6 @@ fun SettingsScreen(
             onDismiss = { showStorageManagement = false },
             onRemove = onRemoveDownloads,
             onExport = onExportDownloads,
-        )
-    }
-    if (showYoutubeBackendDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.youtube_backend),
-            choices = listOf(
-                true to stringResource(R.string.newpipe_backend),
-                false to stringResource(R.string.grayjay_plugin_backend),
-            ),
-            selected = preferNewPipeForYoutubePlayback,
-            onDismiss = { showYoutubeBackendDialog = false },
-            onChoose = {
-                onPreferNewPipeForYoutubePlaybackChange(it)
-                showYoutubeBackendDialog = false
-            },
-        )
-    }
-    if (showDuckVolumeDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.reduced_playback_volume),
-            choices = listOf(20, 25, 35, 45, 55, 65).map { percent ->
-                percent to stringResource(R.string.reduced_playback_volume_value, percent)
-            },
-            selected = otherAudioDuckVolumePercent,
-            onDismiss = { showDuckVolumeDialog = false },
-            onChoose = {
-                onOtherAudioDuckVolumeChange(it)
-                showDuckVolumeDialog = false
-            },
         )
     }
     if (showPairedComputers) {
@@ -924,149 +858,36 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun <T> ChoiceDialog(
-    title: String,
-    choices: List<Pair<T, String>>,
-    selected: T,
-    onDismiss: () -> Unit,
-    onChoose: (T) -> Unit,
-    description: String? = null,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 520.dp)) {
-                description?.let { value -> item { Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 12.dp)) } }
-                items(choices.size) { index ->
-                    val (value, label) = choices[index]
-                    ListItem(
-                        modifier = Modifier.padding(bottom = if (index < choices.lastIndex) 4.dp else 0.dp)
-                            .dialogChoiceRow(index, choices.size).clickable { onChoose(value) },
-                        headlineContent = { Text(label) },
-                        leadingContent = {
-                            RadioButton(selected = value == selected, onClick = null)
-                        },
-                    )
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-@Composable
 internal fun ToggleSetting(
-    title: String,
-    description: String,
-    icon: ImageVector,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    testTag: String,
+    title: String, description: String, icon: ImageVector, checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit, testTag: String,
 ) {
-    if (compactUi()) {
-        CompactSettingRow(title, description, onClick = { onCheckedChange(!checked) }) {
-            AdaptiveSwitch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.testTag(testTag))
-        }
-        return
+    PreferenceRow(title, description, Modifier.toggleable(checked, role = androidx.compose.ui.semantics.Role.Switch,
+        onValueChange = onCheckedChange).testTag(testTag)) {
+        AdaptiveSwitch(checked = checked, onCheckedChange = null)
     }
-    val compact = rememberDevicePerformanceProfile().compactContent
-    if (compact) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onCheckedChange(!checked) }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(settingsHighlightedText(title), style = MaterialTheme.typography.labelLarge)
-                Text(
-                    settingsHighlightedText(description),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            AdaptiveSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = Modifier.testTag(testTag),
-            )
-        }
-        return
-    }
-    StandardSettingRow(
-        title = title,
-        description = description,
-        leading = { Icon(icon, contentDescription = null) },
-        trailing = {
-            AdaptiveSwitch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = Modifier.testTag(testTag),
-            )
-        },
-    )
 }
 
 @Composable
 internal fun LinkSetting(
-    title: String,
-    description: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    testTag: String,
+    title: String, description: String, icon: ImageVector, onClick: () -> Unit, testTag: String,
 ) {
-    if (compactUi()) {
-        CompactSettingRow(title, description, onClick = onClick, modifier = Modifier.testTag(testTag)) {
-            Icon(Icons.Outlined.ChevronRight, contentDescription = stringResource(R.string.open_item, title), modifier = Modifier.size(20.dp))
-        }
-        return
+    PreferenceRow(title, description, Modifier.testTag(testTag).clickable(onClick = onClick)) {
+        if (testTag == "open-guided-setup") Icon(icon, null)
     }
-    val compact = rememberDevicePerformanceProfile().compactContent
-    if (compact) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag(testTag)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(settingsHighlightedText(title), style = MaterialTheme.typography.labelLarge)
-                Text(
-                    settingsHighlightedText(description),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-            }
-            Icon(
-                Icons.Outlined.ChevronRight,
-                contentDescription = stringResource(R.string.open_item, title),
-                modifier = Modifier.size(20.dp),
-            )
+}
+
+@Composable
+internal fun PreferenceRow(title: String, description: String, modifier: Modifier, trailing: @Composable () -> Unit) {
+    val small = compactUi() || rememberDevicePerformanceProfile().compactContent
+    Row(Modifier.fillMaxWidth().then(modifier).heightIn(min = 52.dp)
+        .padding(horizontal = 16.dp, vertical = if (small) 10.dp else 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(settingsHighlightedText(title), style = if (small) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge)
+            if (description.isNotBlank()) Text(settingsHighlightedText(description), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium)
         }
-        return
+        trailing()
     }
-    StandardSettingRow(
-        modifier = Modifier
-            .testTag(testTag)
-            .clickable(onClick = onClick),
-        title = title,
-        description = description,
-        leading = { Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp)) },
-        trailing = {
-            Icon(
-                Icons.Outlined.ChevronRight,
-                contentDescription = stringResource(R.string.open_item, title),
-            )
-        },
-    )
 }

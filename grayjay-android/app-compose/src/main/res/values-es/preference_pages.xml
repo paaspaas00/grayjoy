@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">Personalización</string>
+    <string name="pref_home">Inicio y contenido</string>
+    <string name="pref_data">Descargas y copias de seguridad</string>
+    <string name="pref_theme">Tema</string>
+    <string name="pref_intro_look">Elige el idioma, los colores y la disposición de los controles.</string>
+    <string name="pref_intro_home">Elige qué ver al iniciar y cómo seguir las novedades.</string>
+    <string name="pref_intro_player">Ajusta la velocidad y decide qué pasa al terminar la reproducción.</string>
+    <string name="pref_intro_gestures">Pellizca para ampliar. Desliza verticalmente a la izquierda para el brillo o a la derecha para el volumen.</string>
+    <string name="pref_intro_quality">Una resolución más baja permite ahorrar datos móviles.</string>
+    <string name="pref_intro_audio">Elige el idioma del audio y ajusta el volumen.</string>
+    <string name="pref_intro_connections">Identifica música, usa comandos de voz o conecta tu ordenador.</string>
+    <string name="pref_intro_privacy">Elige qué recordar en este dispositivo y qué diagnósticos conservar.</string>
+    <string name="pref_intro_data">Gestiona el espacio y transfiere tu biblioteca entre dispositivos.</string>
+    <string name="pref_hint_autoplay">Reproduce la siguiente recomendación de YouTube sin cambiar tus listas.</string>
+    <string name="pref_hint_speed">1× es la velocidad normal. Elige un valor inferior para ralentizar o superior para acelerar.</string>
+    <string name="pref_hint_resolution">Una resolución mayor muestra más detalles, pero consume más datos.</string>
+    <string name="pref_hint_bitrate">El ahorro de datos usa una tasa de bits menor si está disponible.</string>
+    <string name="pref_hint_language">Se usa este idioma cuando hay una pista de audio correspondiente.</string>
+    <string name="pref_hint_titles">Elige títulos originales o traducciones cuando estén disponibles.</string>
+    <string name="pref_hint_fetch">El modo completo consulta la página de cada canal y puede tardar más.</string>
+    <string name="pref_hint_backend">Elige qué motor probar primero para reproducir YouTube.</string>
+</resources>

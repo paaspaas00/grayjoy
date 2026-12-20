@@ -1,0 +1,15 @@
+<resources>
+    <string name="preferences_heading">Настройки</string>
+    <string name="preferences_find">Найти настройку</string>
+    <string name="gesture_heading">Полноэкранные жесты</string>
+    <string name="audio_heading">Звук</string>
+    <string name="recognition_silent">Звук не обнаружен. Проверьте микрофон или подойдите ближе к музыке.</string>
+    <string name="library_recent_playlists">Недавно воспроизведённые</string>
+    <string-array name="opening_messages">
+        <item>Подготовка воспроизведения…</item>
+        <item>Загрузка видео…</item>
+        <item>Проверка потока…</item>
+        <item>Подготовка плеера…</item>
+        <item>Ещё немного…</item>
+    </string-array>
+</resources>

@@ -1,0 +1,23 @@
+<resources>
+    <string name="pref_personal">Personalizzazione</string>
+    <string name="pref_home">Home e contenuti</string>
+    <string name="pref_data">Download e backup</string>
+    <string name="pref_theme">Tema</string>
+    <string name="pref_intro_look">Scegli lingua, colori e disposizione dei comandi.</string>
+    <string name="pref_intro_home">Decidi cosa vedere all’avvio e come seguire i nuovi contenuti.</string>
+    <string name="pref_intro_player">Regola la velocità e scegli cosa succede alla fine della riproduzione.</string>
+    <string name="pref_intro_gestures">Usa due dita per lo zoom. Scorri in verticale sul lato sinistro per la luminosità e sul destro per il volume.</string>
+    <string name="pref_intro_quality">Con i dati mobili puoi scegliere una risoluzione più bassa per consumare meno.</string>
+    <string name="pref_intro_audio">Scegli la lingua delle tracce e come bilanciare il volume.</string>
+    <string name="pref_intro_connections">Riconosci la musica, usa i comandi vocali o collega il computer.</string>
+    <string name="pref_intro_privacy">Scegli cosa ricordare sul dispositivo e quali dati diagnostici conservare.</string>
+    <string name="pref_intro_data">Gestisci lo spazio e trasferisci la tua raccolta tra dispositivi.</string>
+    <string name="pref_hint_autoplay">Riproduci il prossimo suggerimento di YouTube senza modificare le tue playlist.</string>
+    <string name="pref_hint_speed">1× è la velocità normale. Scegli un valore più basso per rallentare o più alto per accelerare.</string>
+    <string name="pref_hint_resolution">Una risoluzione più alta mostra più dettagli ma consuma più dati.</string>
+    <string name="pref_hint_bitrate">Il risparmio dati usa meno banda se è disponibile una traccia più leggera.</string>
+    <string name="pref_hint_language">Questa lingua viene usata quando è disponibile una traccia audio corrispondente.</string>
+    <string name="pref_hint_titles">Scegli se mostrare i titoli originali o le traduzioni disponibili.</string>
+    <string name="pref_hint_fetch">La modalità completa controlla la pagina di ogni canale e può richiedere più tempo.</string>
+    <string name="pref_hint_backend">Scegli quale motore provare per primo per la riproduzione da YouTube.</string>
+</resources>

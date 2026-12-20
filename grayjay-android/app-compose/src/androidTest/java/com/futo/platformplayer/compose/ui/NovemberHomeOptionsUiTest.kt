@@ -44,7 +44,7 @@ class NovemberHomeOptionsUiTest {
         val options = PlaybackOptions(isolated)
         assertFalse(options.pinchZoom)
         assertFalse(options.liveReminders)
-        assertEquals(-1, options.mobileQuality)
+        assertEquals(720, options.mobileQuality)
         assertEquals(10, options.liveReminderMinutes)
         options.homeOrder = listOf(HomeFeedType.ForYou)
         options.mobileQuality = 360

@@ -40,12 +40,14 @@ class ExperimentalAudioSettingsTest {
             GrayjayTheme(dynamicColor = false) { GrayjayApp(state, player, actions) }
         } }
         rule.onNodeWithTag("nav-settings").performClick()
-        rule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("audio-normalization"))
+        rule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-page-audio"))
+        rule.onNodeWithTag("settings-page-audio").performClick()
+        rule.onNodeWithTag("settings-detail-list").performScrollToNode(hasTestTag("audio-normalization"))
         rule.onNodeWithText(context.getString(R.string.experimental_features)).assertDoesNotExist()
         rule.onNodeWithTag("audio-normalization").assertIsOff().performClick().assertIsOn()
         assertTrue(state.audioNormalizationEnabled)
         rule.onNodeWithTag("audio-normalization").performClick().assertIsOff()
-        rule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("audio-normalization-level"))
+        rule.onNodeWithTag("settings-detail-list").performScrollToNode(hasTestTag("audio-normalization-level"))
         rule.onNodeWithTag("audio-normalization-level").performClick()
         rule.onNodeWithTag("normalization-level--32").assertIsSelected()
         rule.onNodeWithTag("normalization-level--14").performClick()
@@ -53,6 +55,7 @@ class ExperimentalAudioSettingsTest {
         rule.onNodeWithTag("normalization-level-confirm").performClick()
         assertEquals(-14, state.audioNormalizationTargetLufs)
         capture("audio-normalization-preferences")
+        rule.onNodeWithTag("settings-back").performClick()
         rule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("version-information"))
         val link = rule.onNodeWithTag("repository-link").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val versionText = context.getString(R.string.version_information, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)

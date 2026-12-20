@@ -62,7 +62,7 @@ class SpotifyTerminologyUiTest {
         }
         rule.onNodeWithTag("nav-settings").performClick()
         rule.onNodeWithTag("settings-search").performTextInput(context.getString(R.string.music_artist))
-        rule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("per-channel-playback-speed"))
+        rule.onNodeWithTag("settings-list").performScrollToNode(hasTestTag("settings-result-per-channel-playback-speed"))
         rule.onNodeWithText(musicProfileString(context.resources, R.string.per_channel_playback_speed, true)).assertExists()
         rule.onNodeWithText(context.getString(R.string.per_channel_playback_speed)).assertDoesNotExist()
         capture("spotify-preferences-terminology")

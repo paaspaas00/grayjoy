@@ -462,8 +462,10 @@ class PlaybackNotificationService : Service() {
         private var foregroundStartPending = false
 
         fun toggleAttachedPlayback() {
-            attachment?.player?.let { player ->
-                if (player.isPlaying) player.pause() else player.play()
+            // Use the session wrapper so PiP follows the same STOP/Play recovery as the app.
+            attachment?.mediaSession?.player?.let { player ->
+                if (player.playWhenReady && player.playbackState != Player.STATE_IDLE &&
+                    player.playbackState != Player.STATE_ENDED) player.pause() else player.play()
             }
         }
     }

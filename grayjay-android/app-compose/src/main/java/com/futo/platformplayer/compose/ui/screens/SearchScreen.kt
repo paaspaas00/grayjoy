@@ -289,12 +289,14 @@ fun SearchScreen(
         }
 
         item {
+            val highlight = rememberTabHighlight()
             Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()).helpAnchor("search-type-tabs"),
+                modifier = highlight.strip(Modifier.horizontalScroll(rememberScrollState()).helpAnchor("search-type-tabs")),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 SearchContentType.entries.forEach { filter ->
                     AdaptiveFilterChip(
+                        highlight = highlight, tabKey = filter,
                         selected = type == filter,
                         onClick = {
                             typeName = filter.name

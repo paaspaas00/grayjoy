@@ -13,6 +13,8 @@ internal enum class SetupStep(val title: Int, val tag: String) {
     Shorts(R.string.brainrot_shorts, "shorts"),
     HoldSpeed(R.string.hold_to_speed, "hold-speed"),
     PlayerLayout(R.string.setup_player_layout, "player-layout"),
+    Pinch(R.string.pinch_zoom, "pinch"),
+    Levels(R.string.gesture_heading, "levels"),
     AudioNormalization(R.string.audio_normalization, "audio-normalization"),
     Handedness(R.string.setup_handedness, "handedness"),
     SongRecognition(R.string.recognize_song, "song-recognition"),

@@ -372,6 +372,7 @@ fun PlaylistDetailScreen(
                         } else onPlayFromHere(video.id)
                     }, onLongClick = { selectionMode = true; if (video.id !in selectedVideoIds) selectedVideoIds.add(video.id) })
                 else VideoCard(
+                    numbered = true,
                     video = video,
                     isCurrent = video.id == currentVideoId,
                     isPlaying = isPlaying,

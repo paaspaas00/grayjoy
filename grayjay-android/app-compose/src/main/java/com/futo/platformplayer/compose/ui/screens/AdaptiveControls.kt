@@ -38,15 +38,17 @@ internal fun AdaptiveFilterChip(selected: Boolean, onClick: () -> Unit, label: @
     shape: Shape = FilterChipDefaults.shape, colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
     elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
     border: BorderStroke? = FilterChipDefaults.filterChipBorder(enabled, selected),
-    interactionSource: MutableInteractionSource? = null) {
+    interactionSource: MutableInteractionSource? = null, highlight: TabHighlight? = null, tabKey: Any = Unit) {
     val compact = compactControls()
+    val base = if (highlight != null) highlight.tab(modifier, tabKey, selected) else modifier
     FilterChip(selected, onClick, label = {
         if (compact) ProvideTextStyle(MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, lineHeight = 16.sp)) { label() }
         else label()
-    }, modifier = if (compact) compactControlModifier(modifier, 28, 20) else modifier,
+    }, modifier = if (compact) compactControlModifier(base, 28, 20) else base,
         enabled = enabled, leadingIcon = leadingIcon?.let { { Box(if (compact) Modifier.size(16.dp) else Modifier) { it() } } },
         trailingIcon = trailingIcon?.let { { Box(if (compact) Modifier.size(16.dp) else Modifier) { it() } } },
-        shape = shape, colors = colors, elevation = elevation, border = border, interactionSource = interactionSource)
+        shape = shape, colors = if (highlight == null) colors else FilterChipDefaults.filterChipColors(selectedContainerColor = androidx.compose.ui.graphics.Color.Transparent),
+        elevation = elevation, border = border, interactionSource = interactionSource)
 }
 
 @Composable
