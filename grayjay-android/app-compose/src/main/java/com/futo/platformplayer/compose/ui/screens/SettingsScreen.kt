@@ -71,7 +71,6 @@ import com.futo.platformplayer.compose.ui.SubscriptionFetchMode
 import com.futo.platformplayer.compose.ui.audioLanguageDisplayName
 import com.futo.platformplayer.compose.ui.supportedAudioLanguageCodes
 import com.futo.platformplayer.compose.sponsorblock.SponsorBlockCategory
-import com.futo.platformplayer.compose.sponsorblock.SponsorBlockRule
 import com.futo.platformplayer.compose.data.LibraryExportFormat
 import com.futo.platformplayer.compose.ui.DownloadMediaType
 import com.futo.platformplayer.compose.ui.DownloadUiModel
@@ -152,7 +151,6 @@ fun SettingsScreen(
     val context = androidx.compose.ui.platform.LocalContext.current
     val resources = context.resources
     var choice by rememberSaveable { mutableStateOf<PreferenceChoice?>(null) }
-    var showSponsorBlockDialog by rememberSaveable { mutableStateOf(false) }
     var showStorageManagement by rememberSaveable { mutableStateOf(false) }
     var pendingExportFormatName by rememberSaveable { mutableStateOf<String?>(null) }
     val exportLauncher = rememberLauncherForActivityResult(
@@ -310,7 +308,7 @@ fun SettingsScreen(
                         if (sponsorBlockEnabled) R.string.on else R.string.off,
                     ),
                     icon = Icons.Outlined.FastForward,
-                    onClick = { showSponsorBlockDialog = true },
+                    onClick = { choice = PreferenceChoice.SponsorBlock },
                     testTag = "sponsorblock-settings",
                 )
             }
@@ -677,6 +675,11 @@ fun SettingsScreen(
         },
     ) { selection ->
         when (selection) {
+            PreferenceChoice.SponsorBlock -> SponsorBlockPage(
+                sponsorBlockEnabled, guidedSetup.sponsorAutomatic, sponsorBlockSkipNoticesEnabled,
+                sponsorBlockCategories, onSponsorBlockEnabledChange, guidedSetup.setSponsorAutomatic,
+                onSponsorBlockSkipNoticesEnabledChange, onSponsorBlockCategoriesChange,
+            )
             PreferenceChoice.Theme -> PreferenceChoices(selection,
                     choices = listOf(
                         ThemeMode.System to stringResource(R.string.automatic),
@@ -798,38 +801,6 @@ fun SettingsScreen(
     }
     if (showAdvanced) AdvancedPreferencesDialog(sources, onDismiss = { showAdvanced = false })
     if (showVoiceControl) VoiceControlPreferences(onDismiss = { showVoiceControl = false })
-    if (showSponsorBlockDialog) {
-        AlertDialog(
-            onDismissRequest = { showSponsorBlockDialog = false },
-            title = { Text(stringResource(R.string.sponsorblock_global_settings)) },
-            text = {
-                Column(Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
-                com.futo.platformplayer.compose.onboarding.SetupToggle(
-                    stringResource(R.string.sponsorblock_automatic_skip), guidedSetup.sponsorAutomatic,
-                    guidedSetup.setSponsorAutomatic, sponsorBlockEnabled)
-                Text(stringResource(R.string.sponsorblock_manual_description), style = MaterialTheme.typography.bodySmall)
-                SponsorBlockRuleEditor(
-                    rule = SponsorBlockRule(sponsorBlockEnabled, sponsorBlockCategories),
-                    onRuleChange = { rule ->
-                        if (rule.enabled != sponsorBlockEnabled) {
-                            onSponsorBlockEnabledChange(rule.enabled)
-                        }
-                        if (rule.categories != sponsorBlockCategories) {
-                            onSponsorBlockCategoriesChange(rule.categories)
-                        }
-                    },
-                    skipNoticesEnabled = sponsorBlockSkipNoticesEnabled,
-                    onSkipNoticesEnabledChange = onSponsorBlockSkipNoticesEnabledChange,
-                )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showSponsorBlockDialog = false }) {
-                    Text(stringResource(R.string.close))
-                }
-            },
-        )
-    }
     if (showNormalizationLevel) AudioNormalizationLevelDialog(extras.audioNormalizationTargetLufs,
         onDismiss = { showNormalizationLevel = false }, onConfirm = {
             extras.onAudioNormalizationTargetChange(it); showNormalizationLevel = false

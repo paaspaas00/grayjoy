@@ -21,4 +21,6 @@
     <string name="friendly_access_body">请检查登录后重试。如果仍然失败，请在设置 → 来源中更新。</string>
     <string name="friendly_drm_title">此内容受到保护</string>
     <string name="friendly_drm_body">服务未授权播放受保护的内容。请检查账号和订阅；可能不允许下载。</string>
+    <string name="membership_title">仅限会员</string>
+    <string name="membership_body">此内容需要频道会员资格。请在来源中检查关联的账号。</string>
 </resources>

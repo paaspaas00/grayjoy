@@ -197,7 +197,7 @@ internal fun ReorderPlaylistDialog(
       }
       Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            com.futo.platformplayer.compose.onboarding.HelpGuideWindow("reorder-shuffle")
+            com.futo.platformplayer.compose.onboarding.HelpGuideWindow("reorder-shuffle", targetReady = shuffleEnabled)
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${videos.size} · $totalDuration", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Box {

@@ -77,8 +77,12 @@
     <string name="setup_import_files_body">选择 Grayjay 或 NewPipe 备份文件。您将能够在确认之前查看要导入的内容。保留现有的本地数据。</string>
     <string name="help_step">步骤 %1$d/%2$d</string>
     <string name="help_title">我该如何……？</string>
-    <string name="help_intro">选择你想做的事。我们将一步步引导您浏览真实的屏幕。您可以随时关闭或折叠尖端。</string>
-    <string name="help_show">查看指南</string>
+    <string name="help_guides_heading">分步指南</string>
+    <string name="help_setup_hint">自定义外观和播放设置。</string>
+    <string name="help_show">开始引导</string>
+    <plurals name="help_step_count">
+        <item quantity="other">%d 个步骤</item>
+    </plurals>
     <string name="help_collapse">折叠解释</string>
     <string name="help_expand">显示说明</string>
     <string name="help_end">结束指南</string>

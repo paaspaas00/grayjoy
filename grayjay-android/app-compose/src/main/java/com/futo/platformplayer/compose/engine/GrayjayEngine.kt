@@ -314,9 +314,19 @@ internal data class YoutubePlaybackResolverResult<T>(
     val primaryError: Throwable? = null,
 )
 
+internal class YoutubePlaybackFailure(
+    first: YoutubePlaybackResolver, second: YoutubePlaybackResolver,
+    primary: Throwable, fallback: Throwable, authenticated: Boolean,
+) : IllegalStateException("Both YouTube playback engines failed (${first.name}, ${second.name}).", primary) {
+    // Only Grayjay has the account. An anonymous NewPipe rejection says nothing about that login.
+    val signedInFailure = if (!authenticated) null else if (first == YoutubePlaybackResolver.Grayjay) primary else fallback
+    init { addSuppressed(fallback) }
+}
+
 internal suspend fun <T> resolveYoutubePlaybackWithFallback(
     order: List<YoutubePlaybackResolver>,
     onFallback: (YoutubePlaybackResolver, YoutubePlaybackResolver, Throwable) -> Unit = { _, _, _ -> },
+    authenticated: Boolean = false,
     resolve: suspend (YoutubePlaybackResolver) -> T,
 ): YoutubePlaybackResolverResult<T> {
     require(order.size == 2 && order.distinct().size == 2)
@@ -336,10 +346,7 @@ internal suspend fun <T> resolveYoutubePlaybackWithFallback(
                 firstError = error
                 runCatching { onFallback(resolver, order[1], error) }
             } else {
-                throw IllegalStateException(
-                    "Both YouTube playback engines failed (${order.first().name}, ${resolver.name}).",
-                    firstError,
-                ).apply { addSuppressed(error) }
+                throw YoutubePlaybackFailure(order.first(), resolver, firstError, error, authenticated)
             }
         }
     }
@@ -2061,7 +2068,7 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
         val order = forcedFirst?.let { first ->
             listOf(first, YoutubePlaybackResolver.entries.first { it != first })
         } ?: youtubePlaybackResolverOrder(preferNewPipeForYoutubePlayback, authenticated)
-        val result = try { resolveYoutubePlaybackWithFallback(order,
+        val result = try { resolveYoutubePlaybackWithFallback(order, authenticated = authenticated,
             onFallback = { from, to, error -> BackendDiagnostics.fallback("playback", from.name, to.name, error, "attempt") }) { resolver ->
             resolveYoutubeWith(
                     resolver = resolver,
@@ -2077,9 +2084,6 @@ class AndroidGrayjayEngine(context: Context) : GrayjayEngine {
             } } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 BackendDiagnostics.fallback("playback", order.first().name, order.last().name, error, "failed")
-                if (authenticated && isYoutubeLoginChallenge(error)) {
-                    throw java.io.IOException(appContext.getString(R.string.youtube_login_verification_required), error)
-                }
                 throw error
             }
         if (result.primaryError != null) {

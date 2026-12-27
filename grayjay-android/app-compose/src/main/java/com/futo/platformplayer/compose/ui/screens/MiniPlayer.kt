@@ -2,6 +2,8 @@ package com.futo.platformplayer.compose.ui.screens
 
 import com.futo.platformplayer.compose.ui.controlsAtLayoutStart
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -84,7 +86,7 @@ fun MiniPlayer(
             ),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 3.dp,
-        shape = androidx.compose.ui.graphics.RectangleShape,
+        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
     ) {
         MiniPlayerChrome(
             video = video,
@@ -144,9 +146,10 @@ internal fun MiniPlayerChrome(
     val artwork: @Composable () -> Unit = {
             Box(
                 modifier = Modifier
-                    .width(if (LocalMusicPresentation.current) { if (narrow) 64.dp else 76.dp }
-                        else if (narrow) 84.dp else 112.dp)
-                    .height(70.dp)
+                    .padding(horizontal = 7.dp, vertical = 6.dp)
+                    .width(if (LocalMusicPresentation.current) 58.dp else if (narrow) 80.dp else 104.dp)
+                    .height(58.dp)
+                    .clip(RoundedCornerShape(10.dp))
                     .then(if (applyTestTags) Modifier.testTag("mini-player-artwork") else Modifier)
                     .background(if (LocalMusicPresentation.current) androidx.compose.ui.graphics.Color.Transparent
                         else MaterialTheme.colorScheme.surfaceContainerLowest)
@@ -190,10 +193,10 @@ internal fun MiniPlayerChrome(
                         )
                     }
                 } else if (previewFrame != null) {
-                    Image(previewFrame.asImageBitmap(), null, Modifier.fillMaxWidth().height(70.dp), contentScale = ContentScale.Fit)
+                    Image(previewFrame.asImageBitmap(), null, Modifier.fillMaxWidth().height(58.dp), contentScale = ContentScale.Fit)
                 } else if (showArtwork && video.thumbnailUrl.isNotBlank()) {
                     RemoteBitmapImage(video.thumbnailUrl, MaterialTheme.colorScheme.surfaceContainerLowest,
-                        Modifier.fillMaxWidth().height(70.dp), requestHeaders = video.thumbnailRequestHeaders,
+                        Modifier.fillMaxWidth().height(58.dp), requestHeaders = video.thumbnailRequestHeaders,
                         cropToBounds = true, requestSize = androidx.compose.ui.unit.IntSize(320, 180))
                 }
             }
@@ -203,7 +206,7 @@ internal fun MiniPlayerChrome(
                 modifier = Modifier
                     .weight(1f)
                     .then(if (applyTestTags) Modifier.testTag("mini-player-title") else Modifier)
-                    .padding(horizontal = if (narrow) 6.dp else 12.dp),
+                    .padding(horizontal = if (narrow) 4.dp else 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(

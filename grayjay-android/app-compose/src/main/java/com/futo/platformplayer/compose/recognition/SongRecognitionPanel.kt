@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -43,10 +44,19 @@ import kotlinx.coroutines.flow.first
 
 @Composable
 internal fun SongRecognitionPanel(visible: Boolean, onDismiss: () -> Unit,
-    modifier: Modifier = Modifier) {
+    modifier: Modifier = Modifier, profileId: String = "main", privateSession: Boolean = false) {
     val transition = remember { MutableTransitionState(false) }; transition.targetState = visible
     if (!transition.currentState && !transition.targetState) return
     val context = LocalContext.current
+    val history = remember(context, profileId, privateSession) {
+        if (privateSession || profileId == "private") null else RecognizedSongs(context, profileId)
+    }
+    var showHistory by remember(history) { mutableStateOf(false) }
+    var matches by remember(history) { mutableStateOf(emptyList<RecognizedSong>()) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(history, showHistory) {
+        if (showHistory && history != null) matches = history.list()
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var granted by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     var denied by remember { mutableStateOf(false) }
@@ -67,7 +77,7 @@ internal fun SongRecognitionPanel(visible: Boolean, onDismiss: () -> Unit,
     val density = LocalDensity.current
     val contentScroll = rememberScrollState()
     val level = remember { mutableStateOf(RecognitionAudioFrame.Silence) }
-    com.futo.platformplayer.compose.ui.PageBackHandler(enabled = visible, onBack = onDismiss)
+    com.futo.platformplayer.compose.ui.PageBackHandler(enabled = visible) { if (showHistory) showHistory = false else onDismiss() }
     DisposableEffect(Unit) { onDispose {
         if (controller?.phase != RecognitionOpenPhase.Opening) controller?.reset()
         onDismiss()
@@ -78,18 +88,26 @@ internal fun SongRecognitionPanel(visible: Boolean, onDismiss: () -> Unit,
         if (!visible && controller?.phase != RecognitionOpenPhase.Opening) controller?.reset()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (granted) onDismiss() }
-    LaunchedEffect(visible, granted, attempt) {
-        if (!visible || !granted) return@LaunchedEffect
+    LaunchedEffect(visible, granted, attempt, showHistory, history) {
+        if (!visible || !granted || showHistory || song != null || finished) return@LaunchedEffect
         lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
         song = null; error = false; silent = false; finished = false; searching = false
-        try { song = recognizer({ level.value = it; searching = false }, { searching = true }) }
+        try {
+            val result = recognizer({ level.value = it; searching = false }, { searching = true })
+            song = result
+            if (result != null && history != null) {
+                try { matches = history.update(result) }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (failure: Exception) { DiagnosticLog.w("SongRecognition", "Could not save result", failure) }
+            }
+        }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: MicrophoneSilent) { silent = true; DiagnosticLog.w("SongRecognition", "Silent input after retry", failure) }
         catch (failure: Exception) { DiagnosticLog.e("SongRecognition", "Recognition failed", failure); error = true }
         finished = true
     }
-    LaunchedEffect(song) { drag = 0f; baseHeight = 0; song?.let { controller?.prepare(it) } }
-    val ready = song != null && controller?.phase == RecognitionOpenPhase.Preview && !playing
+    LaunchedEffect(song, showHistory) { drag = 0f; baseHeight = 0; contentScroll.scrollTo(0); if (!showHistory) song?.let { controller?.prepare(it) } }
+    val ready = !showHistory && song != null && controller?.phase == RecognitionOpenPhase.Preview && !playing
     val latestReady by rememberUpdatedState(ready)
     val latestController by rememberUpdatedState(controller)
     val latestDismiss by rememberUpdatedState(onDismiss)
@@ -138,13 +156,34 @@ internal fun SongRecognitionPanel(visible: Boolean, onDismiss: () -> Unit,
                 .heightIn(min = with(density) { expandedHeight.toDp() }.coerceAtMost(maxHeight), max = maxHeight)
                 .onSizeChanged { renderedHeight = it.height; if (drag == 0f && !playing) baseHeight = it.height }
                 .nestedScroll(swipe)
-                .semantics { if (song != null) customActions = listOf(CustomAccessibilityAction(swipeLabel) { controller?.openResult(false); true }) }
+                .semantics { if (!showHistory && song != null) customActions = listOf(CustomAccessibilityAction(swipeLabel) { controller?.openResult(false); true }) }
                 .testTag("song-recognition"),
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                Column(Modifier.verticalScroll(contentScroll).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                AnimatedContent(showHistory, transitionSpec = {
+                    val sign = if (targetState) 1 else -1
+                    (slideInHorizontally(tween(225)) { sign * it / 5 } + fadeIn(tween(170))) togetherWith
+                        (slideOutHorizontally(tween(180)) { -sign * it / 7 } + fadeOut(tween(140)))
+                }, label = "recognition-history") { showing ->
+                if (showing) RecognitionHistory(matches, back = { showHistory = false }, select = {
+                    song = it; finished = true; searching = false; error = false; silent = false; showHistory = false
+                }, remove = { entry ->
+                    if (history != null) scope.launch {
+                        try { matches = history.update(entry, remove = true) }
+                        catch (cancelled: CancellationException) { throw cancelled }
+                        catch (failure: Exception) { DiagnosticLog.w("SongRecognition", "Could not remove result", failure) }
+                    }
+                })
+                else Column(Modifier.verticalScroll(contentScroll).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Box(Modifier.size(36.dp, 4.dp).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .3f), RoundedCornerShape(2.dp)))
-                    Text(stringResource(R.string.recognize_song), style = MaterialTheme.typography.titleLarge)
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.recognize_song), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                        if (history != null) IconButton(enabled = !playing, onClick = {
+                            controller?.reset(); showHistory = true
+                        }, modifier = Modifier.testTag("recognition-history")) {
+                            Icon(Icons.Outlined.History, stringResource(R.string.recognized_songs))
+                        }
+                    }
                     if (song == null) Text(stringResource(when {
                         denied -> R.string.recognition_permission
                         silent -> R.string.recognition_silent
@@ -182,13 +221,14 @@ internal fun SongRecognitionPanel(visible: Boolean, onDismiss: () -> Unit,
                             if (playing) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.play))
                         }
                         else if (finished || denied) TextButton(onClick = {
-                            if (!granted) permission.launch(Manifest.permission.RECORD_AUDIO) else attempt++
+                            if (!granted) permission.launch(Manifest.permission.RECORD_AUDIO) else { finished = false; attempt++ }
                         }) { Text(stringResource(R.string.retry)) }
                     }
                     Row(Modifier.fillMaxWidth().testTag("recognition-actions"),
                         horizontalArrangement = if (leftHanded) Arrangement.Absolute.Left else Arrangement.Absolute.Right) {
                         if (leftHanded) { primary(); close() } else { close(); primary() }
                     }
+                }
                 }
             }
             }

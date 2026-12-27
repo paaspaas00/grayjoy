@@ -176,6 +176,7 @@ internal class ProfileRepository(context: Context) {
             "grayjoy_home_cache_v1_$profileId",
             "grayjoy_channel_artwork_v1_$profileId",
             "music_classification_$profileId",
+            "recognized_songs_$profileId",
         ).forEach { name ->
             appContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit().clear().apply()
         }

@@ -39,7 +39,7 @@ internal fun Modifier.nowPlayingBackDeparture(state: NowPlayingBackState): Modif
         val p = state.progress
         transformOrigin = TransformOrigin(.5f, .5f)
         scaleX = backDepartureScale(p); scaleY = scaleX
-        translationX = size.width * .22f * p * if (state.fromRight) -1f else 1f
+        translationX = size.width * .32f * p * if (state.fromRight) -1f else 1f
         alpha = backDepartureAlpha(p)
         shape = RoundedCornerShape((24f * p).dp); clip = p > 0f
         shadowElevation = 8.dp.toPx() * p

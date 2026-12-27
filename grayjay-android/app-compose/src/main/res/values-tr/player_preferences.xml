@@ -5,11 +5,14 @@
     <string name="audio_heading">Ses</string>
     <string name="recognition_silent">Ses algılanmadı. Mikrofonu kontrol edin veya müziğe yaklaşın.</string>
     <string name="library_recent_playlists">Son oynatılanlar</string>
+    <string name="recognized_songs">Tanınan şarkılar</string>
+    <string name="recognized_empty">Henüz şarkı tanınmadı</string>
+    <string name="opening_skip_ads">Reklamlar atlanıyor…</string>
     <string-array name="opening_messages">
-        <item>Oynatma hazırlanıyor…</item>
-        <item>Video yükleniyor…</item>
-        <item>Akış kontrol ediliyor…</item>
-        <item>Oynatıcı hazırlanıyor…</item>
-        <item>Biraz daha…</item>
+        <item>Kalite seçiliyor…</item>
+        <item>İlk kareler yükleniyor…</item>
+        <item>Ses hazırlanıyor…</item>
+        <item>Oynatma başlıyor…</item>
+        <item>Kaynağa bağlanılıyor…</item>
     </string-array>
 </resources>

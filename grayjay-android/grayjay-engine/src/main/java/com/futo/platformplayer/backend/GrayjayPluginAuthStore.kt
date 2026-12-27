@@ -8,6 +8,12 @@ import java.io.IOException
 object GrayjayPluginAuthStore {
     private const val FILE_NAME = "grayjay-js-plugin-auth"
 
+    // Explicit login and logout must supersede any in-flight renewal, even if a WebView
+    // happens to return the same cookies. Older installations have no loginId yet.
+    class Session internal constructor(val auth: SourceAuth, val loginId: String?) {
+        override fun toString(): String = "Source session (redacted)"
+    }
+
     @Synchronized
     fun save(context: Context, profileId: String, pluginId: String, auth: SourceAuth) {
         val cookies = JSONObject().apply {
@@ -17,6 +23,7 @@ object GrayjayPluginAuthStore {
             auth.headers.forEach { (domain, values) -> put(domain, JSONObject(values)) }
         }
         val json = JSONObject().apply {
+            put("loginId", java.util.UUID.randomUUID().toString())
             put("cookies", cookies)
             put("headers", headers)
             put("userAgent", auth.userAgent ?: JSONObject.NULL)
@@ -30,19 +37,37 @@ object GrayjayPluginAuthStore {
     }
 
     @Synchronized
-    fun load(context: Context, profileId: String, pluginId: String): SourceAuth? = runCatching {
+    fun load(context: Context, profileId: String, pluginId: String): SourceAuth? =
+        session(context, profileId, pluginId)?.auth
+
+    @Synchronized
+    fun session(context: Context, profileId: String, pluginId: String): Session? = runCatching {
         val preferences = context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE)
         val raw = preferences.getString(key(profileId, pluginId), null)
             ?: (if (profileId == "main") preferences.getString(pluginId, null) else null)
             ?: return null
         val json = JSONObject(raw)
-        SourceAuth(
+        Session(SourceAuth(
             cookieMap = json.optJSONObject("cookies").toNestedMap(),
             headers = json.optJSONObject("headers").toNestedMap(),
             userAgent = if (json.isNull("userAgent")) null else
                 json.optString("userAgent").takeIf(String::isNotBlank),
-        )
+        ), json.optString("loginId").takeIf { it.isNotBlank() })
     }.getOrNull()
+
+    @Synchronized
+    internal fun saveRotation(context: Context, profileId: String, pluginId: String,
+        expected: Session, refreshed: SourceAuth): Boolean {
+        val current = session(context, profileId, pluginId) ?: return false
+        if (current.loginId != expected.loginId || current.auth != expected.auth) return false
+        val json = JSONObject(storedSession(context, profileId, pluginId) ?: return false)
+        json.put("cookies", JSONObject().apply {
+            refreshed.cookieMap.orEmpty().forEach { (domain, cookies) -> put(domain, JSONObject(cookies)) }
+        })
+        return context.getSharedPreferences(FILE_NAME, Context.MODE_PRIVATE).edit()
+            .putString(key(profileId, pluginId), json.toString())
+            .apply { if (profileId == "main") remove(pluginId) }.commit()
+    }
 
     /** Copy the entire session, including account metadata, without changing either login. */
     @Synchronized

@@ -3,8 +3,6 @@ package com.futo.platformplayer.compose.onboarding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -120,7 +118,7 @@ internal val LocalHelpGuide = staticCompositionLocalOf<HelpGuideState?> { null }
 
 /** Reserve space inside modal windows instead of covering their fields or the soft keyboard. */
 @Composable
-internal fun HelpGuideWindow(target: String) {
+internal fun HelpGuideWindow(target: String, targetReady: Boolean = true) {
     val guide = LocalHelpGuide.current
     if (guide?.topic != null) {
         LaunchedEffect(guide.session, target) { guide.reached(target) }
@@ -143,7 +141,7 @@ internal fun HelpGuideWindow(target: String) {
                         IconButton(onClick = guide::stop, modifier = Modifier.size(40.dp).testTag("help-stop")) {
                             Icon(Icons.Outlined.Close, stringResource(R.string.help_end))
                         }
-                        TextButton(onClick = guide::next, enabled = guide.ready, modifier = Modifier.testTag("help-next")) {
+                        TextButton(onClick = guide::next, enabled = guide.ready && (guide.current?.target != target || targetReady), modifier = Modifier.testTag("help-next")) {
                             Text(stringResource(if (guide.step == guide.topic!!.steps.lastIndex) R.string.help_finish else R.string.setup_next))
                         }
                     }
@@ -189,57 +187,6 @@ internal fun HelpButton(
     val guide = LocalHelpGuide.current ?: return
     IconButton(onClick = { beforeOpen(); guide.stop(); guide.visible = true }, modifier = Modifier.testTag("open-help")) {
         Icon(Icons.Outlined.HelpOutline, stringResource(R.string.help_title), tint = tint)
-    }
-}
-
-@Composable
-internal fun HelpScreen(guide: HelpGuideState, sourceProfilesEnabled: Boolean = false, canUseYoutube: Boolean = true, musicMode: Boolean = false) {
-    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
-    val setup = LocalGuidedSetup.current
-    Dialog(onDismissRequest = { guide.visible = false }, properties =
-        DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
-            Surface(Modifier.widthIn(max = 720.dp).fillMaxSize()) {
-                Column {
-                    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.help_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                        IconButton(onClick = { guide.visible = false }) { Icon(Icons.Outlined.Close, stringResource(R.string.close)) }
-                    }
-                    LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.testTag("help-topics")) {
-                        item { Text(stringResource(R.string.help_intro), style = MaterialTheme.typography.bodyLarge) }
-                        item {
-                            FilledTonalButton(onClick = { guide.visible = false; guide.stop(); setup.open() },
-                                modifier = Modifier.fillMaxWidth().testTag("help-guided-setup")) {
-                                WizardMark(Modifier.size(24.dp))
-                                Spacer(Modifier.width(10.dp))
-                                Text(stringResource(R.string.guided_setup_action))
-                            }
-                        }
-                        items(applicableHelpTopics(musicMode, sourceProfilesEnabled, canUseYoutube), key = { it.name }) { topic ->
-                            val open = expanded == topic.name
-                            OutlinedCard(onClick = { expanded = if (open) null else topic.name },
-                                modifier = Modifier.fillMaxWidth().testTag("help-topic-${topic.name}")) {
-                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(stringResource(topic.title), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                        Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                            stringResource(if (open) R.string.help_collapse else R.string.help_expand))
-                                    }
-                                    if (open) {
-                                        Text(stringResource(topic.description), style = MaterialTheme.typography.bodyLarge)
-                                        Button(onClick = { guide.start(topic) }, modifier = Modifier.testTag("help-start-${topic.name}")) {
-                                            Text(stringResource(R.string.help_show))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 

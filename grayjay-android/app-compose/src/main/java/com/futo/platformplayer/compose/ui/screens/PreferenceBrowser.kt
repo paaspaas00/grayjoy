@@ -1,6 +1,9 @@
 package com.futo.platformplayer.compose.ui.screens
 
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.rememberTransition
+import kotlinx.coroutines.CancellationException
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -37,6 +40,7 @@ internal enum class PreferencePage(val title: Int, val intro: Int) {
 }
 
 internal enum class PreferenceChoice(val title: Int) {
+    SponsorBlock(R.string.sponsorblock),
     Theme(R.string.pref_theme), Language(R.string.app_language), Speed(R.string.default_playback_speed),
     Quality(R.string.preferred_video_quality), AudioQuality(R.string.preferred_audio_quality),
     AudioLanguage(R.string.primary_audio_language), TitleLanguage(R.string.video_title_language),
@@ -86,8 +90,32 @@ internal fun PreferenceBrowser(
             else -> { focus.clearFocus(); query = ""; searching = false }
         }
     }
-    BackHandler(enabled = active && (page != null || searching)) { back() }
     val currentBack by rememberUpdatedState(newValue = { back() })
+    // Seek the same transition used by taps. The previous section (and its saved
+    // scroll position) is visible under the finger without popping it on cancel.
+    val pane = Pane(page, choice)
+    val motion = remember { SeekableTransitionState(pane) }
+    val pages = rememberTransition(motion, label = "preferences-page")
+    var rollback by remember { mutableIntStateOf(0) }
+    LaunchedEffect(pane, rollback) {
+        if (motion.currentState == pane && motion.targetState != pane) {
+            motion.animateTo(pane, tween(145))
+            motion.snapTo(pane)
+        } else motion.animateTo(pane)
+    }
+    PredictiveBackHandler(enabled = active && (page != null || searching || choice != null)) { events ->
+        val previous = if (choice != null) Pane(page, null) else Pane(null, null)
+        try {
+            events.collect { event ->
+                if (pane != previous) motion.seekTo(.68f * event.progress.coerceIn(0f, 1f), previous)
+            }
+            currentBack()
+        } catch (_: CancellationException) {
+            // The dispatcher's coroutine itself has already been cancelled.
+            // Roll back in composition so the preview cannot be left on screen.
+            if (pane != previous) rollback++
+        }
+    }
     LaunchedEffect(page, choice, searching) {
         onHeader(searching && page == null, choice?.title ?: page?.title) { currentBack() }
     }
@@ -102,12 +130,11 @@ internal fun PreferenceBrowser(
     LaunchedEffect(query) { if (query.isNotBlank()) searchState.scrollToItem(0) }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
-    AnimatedContent(Pane(page, choice), modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
+    pages.AnimatedContent(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer),
         transitionSpec = {
             val sign = if ((targetState.depth > initialState.depth) != rtl) 1 else -1
-            (slideInHorizontally(tween(225)) { sign * it / 6 } + fadeIn(tween(165, 45))) togetherWith
-                (slideOutHorizontally(tween(180)) { -sign * it / 10 } + fadeOut(tween(120)))
-        }, label = "preferences-page") { pane ->
+            com.futo.platformplayer.compose.ui.panelTransition(sign)
+        }) { pane ->
         when {
             pane.choice != null -> choices(pane.choice)
             pane.page != null -> {

@@ -16,7 +16,8 @@ class HelpGuideFlowTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
     private val video = VideoUiModel("guide-song", "Song", "Artist", "", "3:00", sourceId = "youtube",
         authorUrl = "https://www.youtube.com/channel/guide-artist")
-    private val local = PlaylistUiModel("guide-local", "My songs", "", listOf(video.id))
+    private val second = video.copy(id = "guide-second", title = "Another song")
+    private val local = PlaylistUiModel("guide-local", "My songs", "", listOf(video.id, second.id))
     private val album = PlaylistUiModel("guide-album", "An album", "", listOf(video.id), sourceId = "youtube")
     private var state by mutableStateOf(GrayjayUiState())
     private var sideEffects = 0
@@ -24,7 +25,7 @@ class HelpGuideFlowTest {
     private fun runGuide(topic: HelpTopic, body: () -> Unit) {
         lateinit var player: ExoPlayer
         rule.runOnUiThread { player = ExoPlayer.Builder(rule.activity).build() }
-        state = GrayjayUiState(videos = listOf(video), playlists = listOf(local),
+        state = GrayjayUiState(videos = listOf(video, second), playlists = listOf(local),
             sources = listOf(SourceUiModel("youtube", "YouTube", "", 0, true)),
             search = SearchUiState(query = "Artist", hasSearched = true, videos = listOf(video), playlists = listOf(album),
                 channels = listOf(ChannelUiModel(video.authorUrl, "Artist", "youtube", "", 0, "", "", ""))))
@@ -55,7 +56,11 @@ class HelpGuideFlowTest {
         } finally { rule.runOnUiThread { player.release() } }
     }
     private fun next() = rule.onNodeWithTag("help-next").assertIsEnabled().performClick()
-    private fun openVideo() { next(); rule.onNodeWithTag("video-card-${video.id}").performClick(); next() }
+    private fun openVideo() {
+        next()
+        rule.onNodeWithTag("video-thumbnail-${video.id}", useUnmergedTree = true).performTouchInput { click() }
+        next()
+    }
 
     @Test fun musicGuideReachesRealPlayer() = runGuide(HelpTopic.Music) {
         openVideo()
@@ -80,12 +85,14 @@ class HelpGuideFlowTest {
         next()
         rule.onNodeWithTag("remote-playlist-play-all").assertIsDisplayed()
     }
-    @Test fun shuffleGuideWaitsForShuffleThenPointsAtPlayAll() = runGuide(HelpTopic.Random) {
+    @Test fun shuffleGuideWaitsForShuffleThenPointsAtPlayInOrder() = runGuide(HelpTopic.Random) {
         rule.onNodeWithTag("playlist-${local.id}").performClick()
         next()
         rule.onNodeWithTag("help-next").assertIsNotEnabled()
-        rule.onNodeWithTag("shuffle-playlist-${local.id}").performClick()
+        rule.onNodeWithTag("playlist-open-reorder").performClick()
+        rule.onNodeWithTag("help-next").assertIsNotEnabled()
+        rule.onNodeWithTag("reorder-shuffle").performClick().assertIsOn()
         next()
-        rule.onNodeWithTag("playlist-play-all").assertIsDisplayed()
+        rule.onNodeWithTag("reorder-play").assertIsDisplayed()
     }
 }

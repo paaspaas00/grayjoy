@@ -23,6 +23,58 @@ import org.junit.Test
 class HelpGuideUiTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
+    private fun showHelp(music: Boolean = false, dark: Boolean = false, onSetup: () -> Unit = {}): HelpGuideState {
+        val guide = HelpGuideState().apply { visible = true }
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalGuidedSetup provides GuidedSetupControls(open = onSetup),
+            ) {
+                GrayjayTheme(dynamicColor = false, darkTheme = dark, musicProfile = music) {
+                    if (guide.visible) HelpScreen(guide, sourceProfilesEnabled = true, musicMode = music)
+                }
+            }
+        }
+        return guide
+    }
+
+    @Test fun lastTopicRevealsItsStartButtonWithoutExtraScrolling() {
+        val guide = showHelp()
+        screenshot("help-new-light")
+        rule.onNodeWithTag("help-topics").performScrollToNode(hasTestTag("help-topic-Profiles"))
+        rule.onNodeWithTag("help-topic-Profiles").performClick()
+        val action = rule.onNodeWithTag("help-start-Profiles").assertIsDisplayed()
+        val viewport = rule.onNodeWithTag("help-topics").fetchSemanticsNode().boundsInRoot
+        assertTrue(action.fetchSemanticsNode().boundsInRoot.bottom <= viewport.bottom)
+        screenshot("help-new-last")
+        action.performClick()
+        rule.runOnIdle { assertEquals(HelpTopic.Profiles, guide.topic) }
+    }
+
+    @Test fun musicHelpKeepsItsTopicsAndStartsTheCorrectGuide() {
+        val guide = showHelp(music = true, dark = true)
+        rule.onNodeWithTag("help-topic-Follow").assertDoesNotExist()
+        rule.onNodeWithTag("help-topic-SpotifyOffline").performScrollTo().performClick()
+        val action = rule.onNodeWithTag("help-start-SpotifyOffline").assertIsDisplayed()
+        screenshot("help-new-spotify")
+        action.performClick()
+        rule.runOnIdle { assertEquals(HelpTopic.SpotifyOffline, guide.topic) }
+    }
+
+    @Test fun setupOpensOnlyWhenRequested() {
+        var opened = 0
+        val guide = showHelp(dark = true) { opened++ }
+        rule.onNodeWithTag("help-topic-Playlist").performClick()
+        rule.onNodeWithTag("help-start-Playlist").assertIsDisplayed()
+        screenshot("help-new-dark")
+        rule.runOnIdle { assertEquals(0, opened) }
+        rule.onNodeWithTag("help-guided-setup").performClick()
+        rule.runOnIdle {
+            assertEquals(1, opened)
+            assertFalse(guide.visible)
+            assertNull(guide.topic)
+        }
+    }
+
     @Test fun accordionHasOnlyOneExpandedTopicAndStartsTheSelectedGuide() {
         val guide = HelpGuideState().apply { visible = true }
         rule.setContent { GrayjayTheme(dynamicColor = false) {
@@ -120,6 +172,7 @@ class HelpGuideUiTest {
     private fun screenshot(name: String) {
         if (InstrumentationRegistry.getArguments().getString("helpScreenshots") != "true") return
         rule.waitForIdle()
+        android.os.SystemClock.sleep(420)
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
         File(instrumentation.targetContext.getExternalFilesDir(null), "$name.png").outputStream().use {

@@ -2127,6 +2127,7 @@ private fun BottomNavigationLayout(
     val navInset = with(LocalDensity.current) { WindowInsets.navigationBars.getBottom(this).toDp() }
     val interactions = LocalInteractionControls.current
     val shortcuts = remember { NavigationShortcutState() }
+    val barMotion = remember { BarMotion() }
     SideEffect { shortcuts.onSelect = { onSelect(GrayjayDestination.Library); playback.onLibraryFilterChange(it) } }
     GrayjayScaffold(
         selected = selected,
@@ -2153,38 +2154,8 @@ private fun BottomNavigationLayout(
         playlists = playlists,
         bottomNavigationProvidesInset = true,
         navigationShortcuts = shortcuts,
-        bottomBar = {
-            NavigationBar(modifier = Modifier.testTag("bottom-navigation-bar").then(if (compactLayout) Modifier.height(64.dp + navInset) else Modifier)) {
-                GrayjayDestination.entries.filter { it.showInCompactNavigation }.forEach { destination ->
-                    val selectDestination = { shortcuts.visible = false; interactions.dismissRecognition(); onSelect(destination) }
-                    Box(Modifier.weight(1f)) {
-                    Row(Modifier.fillMaxWidth()) {
-                    NavigationBarItem(
-                        alwaysShowLabel = !compactLayout,
-                        selected = navigationSelected == destination,
-                        onClick = selectDestination,
-                        modifier = Modifier.fillMaxWidth().testTag("nav-${destination.name.lowercase()}").then(
-                            when (destination) {
-                                GrayjayDestination.Search -> Modifier.navigationLongPress({ shortcuts.visible = false; interactions.recognize() }, selectDestination)
-                                GrayjayDestination.Library -> Modifier.navigationLongPress({ interactions.dismissRecognition(); shortcuts.visible = true }, selectDestination)
-                                    .onGloballyPositioned { shortcuts.anchor = it.boundsInRoot() }
-                                else -> Modifier
-                            }),
-                        icon = {
-                            Icon(
-                                destination.icon,
-                                contentDescription = stringResource(destination.titleRes),
-                            )
-                        },
-                        label = { Text(stringResource(destination.navigationLabelRes), maxLines = 1,
-                            style = if (compactLayout) MaterialTheme.typography.labelSmall else androidx.compose.material3.LocalTextStyle.current,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-                    )
-                    }
-                    }
-                }
-            }
-        },
+        barMotion = barMotion,
+        bottomBar = { MotionBar(navigationSelected, compactLayout, barMotion, shortcuts, interactions, onSelect) },
     )
 }
 
@@ -2395,6 +2366,7 @@ private fun GrayjayScaffold(
     modifier: Modifier = Modifier,
     bottomNavigationProvidesInset: Boolean = false,
     navigationShortcuts: NavigationShortcutState? = null,
+    barMotion: BarMotion? = null,
     drawerVisible: Boolean = false,
     onToggleDrawer: (() -> Unit)? = null,
     bottomBar: @Composable () -> Unit = {},
@@ -2416,26 +2388,41 @@ private fun GrayjayScaffold(
     val transitionVideo = selectedVideo ?: playback.video
     val transitionActive = transitionVideo != null && selectedVideo != null
     var channelSearchModes by rememberSaveable { mutableStateOf(emptyMap<String, Boolean>()) }
-    val dismissProgress = remember { Animatable(0f) }
-    val dismissing by remember { derivedStateOf { dismissProgress.value > 0f } }
+    val dismissProgress = remember(playback.video?.id) { mutableFloatStateOf(0f) }
+    val dismissing by remember(dismissProgress) { derivedStateOf { dismissProgress.floatValue > 0f } }
     val dismissScope = rememberCoroutineScope()
     var dismissJob by remember { mutableStateOf<Job?>(null) }
     val latestPlayback by rememberUpdatedState(playback)
-    LaunchedEffect(playback.video?.id) {
-        dismissJob?.cancel()
-        dismissJob = null
-        dismissProgress.snapTo(0f)
+    val miniTravel = with(density) { 72.dp.toPx() }
+    var beganCollapsed by remember { mutableStateOf(false) }
+    var pullingDown by remember { mutableStateOf(false) }
+    androidx.compose.runtime.DisposableEffect(playback.video?.id) {
+        onDispose { dismissJob?.cancel(); dismissJob = null; pullingDown = false; beganCollapsed = false }
     }
-    val dismissMiniplayer: () -> Unit = {
-        if (dismissJob?.isActive != true && dismissProgress.value == 0f) {
-            val closingVideoId = playback.video?.id
-            dismissJob = dismissScope.launch {
-                dismissProgress.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
-                if (latestPlayback.video?.id == closingVideoId) latestPlayback.onClose()
+    fun settleDismiss(close: Boolean) {
+        if (dismissJob?.isActive == true) return
+        val id = playback.video?.id ?: return
+        dismissJob = dismissScope.launch {
+            animate(dismissProgress.floatValue, if (close) 1f else 0f,
+                animationSpec = tween(if (close) 185 else 165, easing = FastOutSlowInEasing)) { progress, _ ->
+                dismissProgress.floatValue = progress
             }
+            if (close && latestPlayback.video?.id == id && latestPlayback.transition.isCollapsed) latestPlayback.onClose()
+            else dismissProgress.floatValue = 0f
+            dismissJob = null
         }
     }
+    val dismissMiniplayer: () -> Unit = { settleDismiss(true) }
     val dragState = rememberDraggableState { delta ->
+        if (beganCollapsed) {
+            beganCollapsed = false
+            pullingDown = delta > 0f
+            if (!pullingDown) playback.onTransitionDragStart()
+        }
+        if (pullingDown) {
+            dismissProgress.floatValue = (dismissProgress.floatValue + delta / miniTravel).coerceIn(0f, 1f)
+            return@rememberDraggableState
+        }
         val expanded = expandedPlayerBounds
         val minimized = miniPlayerBounds
         val travel = if (expanded != null && minimized != null) {
@@ -2447,12 +2434,21 @@ private fun GrayjayScaffold(
     }
     val transitionDragModifier = Modifier.draggable(
         state = dragState,
-        enabled = dismissJob?.isActive != true && !dismissing && !playback.playerBack.active,
+        enabled = dismissJob?.isActive != true && !playback.playerBack.active,
         orientation = Orientation.Vertical,
         onDragStarted = {
-            playback.onTransitionDragStart()
+            beganCollapsed = playback.transition.isCollapsed && !transitionActive
+            pullingDown = false
+            if (!beganCollapsed) playback.onTransitionDragStart()
         },
         onDragStopped = { velocity ->
+            if (pullingDown) {
+                pullingDown = false
+                val speed = velocity / density.density
+                settleDismiss(speed > 300f || (speed > -250f && dismissProgress.floatValue >= .45f))
+                return@draggable
+            }
+            if (beganCollapsed) { beganCollapsed = false; return@draggable }
             val target = when {
                 velocity > 1_200f -> 1f
                 velocity < -1_200f -> 0f
@@ -2544,9 +2540,10 @@ private fun GrayjayScaffold(
             val currentPage = playback.playerBack.target.takeIf { playback.playerBack.active }
                 ?: BrowsePage(BrowseRoute(selected.name, selectedChannel?.id, selectedPlaylist?.id,
                     playback.libraryFilter.name), selectedChannel, selectedPlaylist, nestedBackEnabled)
+            val scrub = barMotion?.takeIf { !transitionActive && playback.navigationBackTarget == null }
             PredictiveBrowseTransition(currentPage, playback.navigationBackTarget,
                 playback.navigationBackProgress, playback.navigationBackFromRight,
-                Modifier.fillMaxSize().padding(contentPadding).recognitionBlur()) { page, preview ->
+                Modifier.fillMaxSize().padding(contentPadding).recognitionBlur(), scrub = scrub) { page, preview ->
                 val selected = restoredEnumValue(page.route.destination, GrayjayDestination.Home)
                 val selectedChannel = page.channel
                 val selectedPlaylist = page.playlist
@@ -2563,7 +2560,7 @@ private fun GrayjayScaffold(
                 if (prefsPage && prefsTitle != null) {
                     androidx.compose.material3.TopAppBar(
                         windowInsets = WindowInsets(0, 0, 0, 0),
-                        expandedHeight = if (compactChrome) 56.dp else 64.dp,
+                        expandedHeight = browseHeaderHeight(compactChrome),
                         colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainer),
                         modifier = Modifier.testTag("browse-top-bar"),
@@ -2585,7 +2582,7 @@ private fun GrayjayScaffold(
                     colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
                         containerColor = if (prefsPage) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surface),
                     windowInsets = WindowInsets(0, 0, 0, 0),
-                    expandedHeight = if (compactChrome) 56.dp else 64.dp,
+                    expandedHeight = browseHeaderHeight(compactChrome),
                     modifier = Modifier.testTag("browse-top-bar").then(
                         if (transitionActive) Modifier.clearAndSetSemantics { }
                         else Modifier,
@@ -2734,7 +2731,8 @@ private fun GrayjayScaffold(
                 }
                 QuickPageTransition(
                     targetKey = contentPageKey,
-                    animate = !playback.playerBack.active && com.futo.platformplayer.compose.recognition.LocalRecognitionTransition.current?.phase != com.futo.platformplayer.compose.recognition.RecognitionOpenPhase.Opening &&
+                    ordinaryDirection = barMotion?.direction ?: 1,
+                    animate = !preview && !playback.playerBack.active && com.futo.platformplayer.compose.recognition.LocalRecognitionTransition.current?.phase != com.futo.platformplayer.compose.recognition.RecognitionOpenPhase.Opening &&
                         playback.navigationBackTarget == null && com.futo.platformplayer.compose.ui.screens.LocalCreatorSheet.current?.request?.phase !=
                         com.futo.platformplayer.compose.ui.screens.CreatorSheetPhase.Opening,
                     horizontalSlideDirection = playback.pageSlideDirection,
@@ -3116,9 +3114,9 @@ private fun GrayjayScaffold(
             val expanded = expandedPlayerBounds
             val minimized = miniPlayerBounds
             val expandedTop = expanded?.top ?: 0f
-            val minimizedTop = minimized?.top ?: 0f
+            val minimizedTop = minimized?.top?.minus(with(density) { 6.dp.toPx() }) ?: 0f
             // The video slot excludes the progress track; the moving chrome must include it.
-            val minimizedHeight = minimized?.height?.plus(with(density) { 2.dp.toPx() })
+            val minimizedHeight = minimized?.height?.plus(with(density) { 14.dp.toPx() })
             val expandedSurfaceColor = MaterialTheme.colorScheme.surface
             val minimizedSurfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
             Box(
@@ -3134,6 +3132,11 @@ private fun GrayjayScaffold(
                     .then(if (transitionActive) Modifier else Modifier.clearAndSetSemantics { })
                     .recognitionDestinationLayer().cardDestinationLayer()
                     .nowPlayingBackDeparture(playback.playerBack)
+                    .graphicsLayer {
+                        val radius = 18.dp * playback.transition.progress
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = radius, topEnd = radius)
+                        clip = radius.value > 0f
+                    }
                     .drawWithContent {
                         val transitionProgress = playback.transition.progress.coerceIn(0f, 1f)
                         clipRect(bottom = size.height) {
@@ -3397,7 +3400,7 @@ private fun GrayjayScaffold(
                             val progress = playback.transition.progress.coerceIn(0f, 1f)
                             val backProgress = if (playback.playerBack.active) playback.playerBack.progress else 0f
                             val backScale = backDepartureScale(backProgress)
-                            val backShift = rootWidthPx * .22f * backProgress * if (playback.playerBack.fromRight) -1f else 1f
+                            val backShift = rootWidthPx * .32f * backProgress * if (playback.playerBack.fromRight) -1f else 1f
                             IntOffset(
                                 (lerp(start.left, end.left, progress) * backScale + rootWidthPx * (1f - backScale) / 2f + backShift).roundToInt(),
                                 (lerp(start.top, end.top, progress) * backScale + rootHeightPx * (1f - backScale) / 2f).roundToInt(),
@@ -3439,12 +3442,17 @@ private fun GrayjayScaffold(
                                 .coerceIn(0f, size.height),
                         ) { this@drawWithContent.drawContent() }
                     }
-                    .miniplayerDismissMotion(enabled = !transitionActive, fade = false) { dismissProgress.value }
+                    .miniplayerDismissMotion(enabled = !transitionActive, fade = false) { dismissProgress.floatValue }
+                    .graphicsLayer {
+                        val p = if (transitionActive) playback.transition.progress else 1f
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp * p)
+                        clip = p > 0f
+                    }
                     .zIndex(2f)
                 com.futo.platformplayer.compose.recognition.RecognitionSharedPart(transitionVideo.id.takeIf { transitionActive && expanded != null }, "art", recognitionSurfaceModifier) {
                 PlayerSurface(
                 video = transitionVideo,
-                videoAlpha = { (if (transitionActive) 1f else 1f - dismissProgress.value) *
+                videoAlpha = { (if (transitionActive) 1f else 1f - dismissProgress.floatValue * dismissProgress.floatValue) *
                     if (transitionVideo.isDrmProtected) backDepartureAlpha(if (playback.playerBack.active) playback.playerBack.progress else 0f) else 1f },
                 drawVideoBackground = transitionActive,
                 player = playback.player,
@@ -3499,7 +3507,7 @@ private fun GrayjayScaffold(
             }
         }
         if (playback.playerBack.active && playback.video != null) {
-            val miniTop = miniPlayerBounds?.top ?: (navigationTopPx ?: rootHeightPx) - with(density) { 72.dp.toPx() }
+            val miniTop = miniPlayerBounds?.top?.minus(with(density) { 6.dp.toPx() }) ?: (navigationTopPx ?: rootHeightPx) - with(density) { 72.dp.toPx() }
             val miniBottom = miniPlayerSlotBottomPx ?: navigationTopPx ?: rootHeightPx
             val miniHeight = (miniBottom - miniTop).coerceAtLeast(1f)
             Box(Modifier.fillMaxWidth().offset { IntOffset(0, miniTop.roundToInt()) }
@@ -3508,7 +3516,7 @@ private fun GrayjayScaffold(
                 Box(Modifier.clearAndSetSemantics { }) {
                 Surface(Modifier.fillMaxWidth().graphicsLayer {
                     translationY = miniHeight * (1f - playback.playerBack.progress)
-                }.testTag("back-miniplayer-enter"), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                }.testTag("back-miniplayer-enter"), shape = androidx.compose.foundation.shape.RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     com.futo.platformplayer.compose.ui.screens.MiniPlayerChrome(playback.video, playback.isPlaying,
                         if (playback.state.durationMs > 0) playback.state.positionMs.toFloat() / playback.state.durationMs else 0f,
                         canSkip = playback.queueSize > 1, onTogglePlayback = {}, onSkipToNext = {}, onClose = {},
@@ -3531,8 +3539,10 @@ private fun GrayjayScaffold(
                     .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                         indication = null, onClick = interactions.dismissRecognition))
             }
-            com.futo.platformplayer.compose.recognition.SongRecognitionPanel(interactions.recognizing,
-                interactions.dismissRecognition)
+            androidx.compose.runtime.key(playback.activeProfileId, privateSessionEnabled) {
+                com.futo.platformplayer.compose.recognition.SongRecognitionPanel(interactions.recognizing,
+                    interactions.dismissRecognition, profileId = playback.activeProfileId, privateSession = privateSessionEnabled)
+            }
             navigationShortcuts?.let { NavigationShortcutOverlay(it, rootLeftPx) }
         }
     }

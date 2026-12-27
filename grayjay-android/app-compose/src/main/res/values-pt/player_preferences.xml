@@ -5,11 +5,14 @@
     <string name="audio_heading">Áudio</string>
     <string name="recognition_silent">Nenhum som detectado. Verifique o microfone ou aproxime-se da música.</string>
     <string name="library_recent_playlists">Reproduzidas recentemente</string>
+    <string name="recognized_songs">Músicas reconhecidas</string>
+    <string name="recognized_empty">Nenhuma música reconhecida ainda</string>
+    <string name="opening_skip_ads">Pulando anúncios…</string>
     <string-array name="opening_messages">
-        <item>Preparando reprodução…</item>
-        <item>Carregando vídeo…</item>
-        <item>Verificando transmissão…</item>
-        <item>Preparando o player…</item>
-        <item>Só um instante…</item>
+        <item>Escolhendo a melhor qualidade…</item>
+        <item>Carregando os primeiros quadros…</item>
+        <item>Preparando o áudio…</item>
+        <item>Iniciando a reprodução…</item>
+        <item>Conectando à fonte…</item>
     </string-array>
 </resources>

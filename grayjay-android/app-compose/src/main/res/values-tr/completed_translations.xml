@@ -77,8 +77,12 @@
     <string name="setup_import_files_body">Bir Grayjay veya NewPipe yedekleme dosyası seçin. Onaylamadan önce nelerin içe aktarılacağını gözden geçirebileceksiniz. Mevcut yerel veriler tutulur.</string>
     <string name="help_step">Adım %1$d/%2$d</string>
     <string name="help_title">Nasıl...?</string>
-    <string name="help_intro">Ne yapmak istediğinizi seçin. Size gerçek ekranlarda adım adım rehberlik edeceğiz. Ucu istediğiniz zaman kapatabilir veya daraltabilirsiniz.</string>
-    <string name="help_show">Rehberi göster</string>
+    <string name="help_guides_heading">Adım adım kılavuzlar</string>
+    <string name="help_setup_hint">Görünümü ve oynatmayı özelleştir.</string>
+    <string name="help_show">Kılavuzu başlat</string>
+    <plurals name="help_step_count">
+        <item quantity="other">%d adım</item>
+    </plurals>
     <string name="help_collapse">Açıklamayı daralt</string>
     <string name="help_expand">Açıklamayı göster</string>
     <string name="help_end">Kılavuzdan çık</string>

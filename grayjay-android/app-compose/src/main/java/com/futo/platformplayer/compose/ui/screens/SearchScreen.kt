@@ -146,6 +146,7 @@ fun SearchScreen(
             ),
         )
     }
+    val panelMotion = com.futo.platformplayer.compose.ui.resultPanelMotion(type.ordinal)
     val resultCount = when (type) {
         SearchContentType.Creators -> resultChannels.size
         SearchContentType.Playlists -> resultPlaylists.size
@@ -450,28 +451,32 @@ fun SearchScreen(
                         key = ChannelUiModel::id,
                         contentType = { "creator" },
                     ) { channel ->
-                        ChannelRow(
-                            channel = channel,
-                            onClick = {
-                                leaveSearch()
-                                onChannelClick(channel)
-                            },
-                        )
+                        androidx.compose.foundation.layout.Box(panelMotion) {
+                            ChannelRow(
+                                channel = channel,
+                                onClick = {
+                                    leaveSearch()
+                                    onChannelClick(channel)
+                                },
+                            )
+                        }
                     }
                     SearchContentType.Playlists -> items(
                         items = resultPlaylists,
                         key = PlaylistUiModel::id,
                         contentType = { "playlist" },
                     ) { playlist ->
-                        PlaylistRow(
-                            playlist = playlist,
-                            shuffled = playlist.id in shuffledPlaylistIds,
-                            onShuffleChange = { onPlaylistShuffleChange(playlist.id, it) },
-                            onClick = {
-                                leaveSearch()
-                                onPlaylistClick(playlist)
-                            },
-                        )
+                        androidx.compose.foundation.layout.Box(panelMotion) {
+                            PlaylistRow(
+                                playlist = playlist,
+                                shuffled = playlist.id in shuffledPlaylistIds,
+                                onShuffleChange = { onPlaylistShuffleChange(playlist.id, it) },
+                                onClick = {
+                                    leaveSearch()
+                                    onPlaylistClick(playlist)
+                                },
+                            )
+                        }
                     }
                     SearchContentType.Videos -> {
                         if (!leanSearch && !search.isLoading && playableResultIds.isNotEmpty()) item {
@@ -491,15 +496,18 @@ fun SearchScreen(
                             key = { _, video -> video.id },
                             contentType = { _, _ -> "video" },
                         ) { index, video ->
-                            CompactVideoCard(
-                                video = video,
-                                index = index,
-                                onClick = {
-                                    leaveSearch()
-                                    onVideoClick(video)
-                                },
-                                onLongClick = { onVideoLongClick(video) },
-                            )
+                            androidx.compose.foundation.layout.Box(panelMotion) {
+                                CompactVideoCard(
+                                    animateEntrance = false,
+                                    video = video,
+                                    index = index,
+                                    onClick = {
+                                        leaveSearch()
+                                        onVideoClick(video)
+                                    },
+                                    onLongClick = { onVideoLongClick(video) },
+                                )
+                            }
                         }
                     }
                 }

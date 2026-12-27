@@ -5,11 +5,14 @@
     <string name="audio_heading">音声</string>
     <string name="recognition_silent">音が聞こえません。マイクを確認するか音源に近づいてください。</string>
     <string name="library_recent_playlists">最近再生した項目</string>
+    <string name="recognized_songs">認識した曲</string>
+    <string name="recognized_empty">まだ認識した曲はありません</string>
+    <string name="opening_skip_ads">広告をスキップ中…</string>
     <string-array name="opening_messages">
-        <item>再生を準備中…</item>
-        <item>動画を読み込み中…</item>
-        <item>ストリームを確認中…</item>
-        <item>プレーヤーを準備中…</item>
-        <item>もう少しお待ちください…</item>
+        <item>画質を選択中…</item>
+        <item>最初のフレームを読み込み中…</item>
+        <item>音声を準備中…</item>
+        <item>再生を開始中…</item>
+        <item>配信元に接続中…</item>
     </string-array>
 </resources>

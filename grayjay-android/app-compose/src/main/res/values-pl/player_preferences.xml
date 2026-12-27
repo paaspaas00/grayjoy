@@ -5,11 +5,14 @@
     <string name="audio_heading">Dźwięk</string>
     <string name="recognition_silent">Brak dźwięku. Sprawdź mikrofon lub zbliż się do muzyki.</string>
     <string name="library_recent_playlists">Ostatnio odtwarzane</string>
+    <string name="recognized_songs">Rozpoznane utwory</string>
+    <string name="recognized_empty">Nie rozpoznano jeszcze żadnego utworu</string>
+    <string name="opening_skip_ads">Pomijanie reklam…</string>
     <string-array name="opening_messages">
-        <item>Przygotowywanie odtwarzania…</item>
-        <item>Wczytywanie filmu…</item>
-        <item>Sprawdzanie strumienia…</item>
-        <item>Przygotowywanie odtwarzacza…</item>
-        <item>Jeszcze chwila…</item>
+        <item>Dobieranie jakości…</item>
+        <item>Wczytywanie pierwszych klatek…</item>
+        <item>Przygotowywanie dźwięku…</item>
+        <item>Uruchamianie odtwarzania…</item>
+        <item>Łączenie ze źródłem…</item>
     </string-array>
 </resources>

@@ -57,4 +57,4 @@ internal fun isConstrainedDevice(lowRam: Boolean, heapMb: Int, only32Bit: Boolea
         (sdk <= 29 && ramBytes in 1..(4L * 1024 * 1024 * 1024))
 
 internal fun useSmallPhoneTypography(lowEnd: Boolean, widthDp: Int, fontScale: Float): Boolean =
-    lowEnd && widthDp < 390 && fontScale < 1.25f
+    (widthDp in 1..400 || (lowEnd && widthDp in 401..410)) && fontScale < 1.25f

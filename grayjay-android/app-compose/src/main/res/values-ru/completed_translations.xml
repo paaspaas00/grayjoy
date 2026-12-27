@@ -77,8 +77,15 @@
     <string name="setup_import_files_body">Выберите файл резервной копии Grayjay или NewPipe. Прежде чем подтвердить, вы сможете просмотреть, что импортировать. Существующие локальные данные сохраняются.</string>
     <string name="help_step">Шаг %1$d/%2$d</string>
     <string name="help_title">Как мне…?</string>
-    <string name="help_intro">Выберите, чем вы хотите заниматься. Мы проведем вас через настоящие экраны, шаг за шагом. Вы можете закрыть или свернуть подсказку в любой момент.</string>
-    <string name="help_show">Показать инструкцию</string>
+    <string name="help_guides_heading">Пошаговые инструкции</string>
+    <string name="help_setup_hint">Настройте внешний вид и воспроизведение.</string>
+    <string name="help_show">Начать</string>
+    <plurals name="help_step_count">
+        <item quantity="other">%d шага</item>
+        <item quantity="one">%d шаг</item>
+        <item quantity="few">%d шага</item>
+        <item quantity="many">%d шагов</item>
+    </plurals>
     <string name="help_collapse">Свернуть объяснение</string>
     <string name="help_expand">Показать объяснение</string>
     <string name="help_end">Руководство по выходу</string>

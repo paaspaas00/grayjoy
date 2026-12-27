@@ -11,7 +11,7 @@ internal fun Modifier.miniplayerDismissMotion(
     progress: () -> Float,
 ): Modifier = graphicsLayer {
     val fraction = if (enabled) progress().coerceIn(0f, 1f) else 0f
-    translationY = 24.dp.toPx() * fraction
+    translationY = 72.dp.toPx() * fraction
     // Native video fades through PlayerView.alpha, not a Compose offscreen texture.
-    alpha = if (fade) 1f - fraction else 1f
+    alpha = if (fade) 1f - fraction * fraction else 1f
 }

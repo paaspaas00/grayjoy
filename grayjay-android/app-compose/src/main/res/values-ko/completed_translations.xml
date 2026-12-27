@@ -77,8 +77,12 @@
     <string name="setup_import_files_body">Grayjay 또는 NewPipe 백업 파일을 선택합니다. 확인하기 전에 가져올 항목을 검토할 수 있습니다. 기존 로컬 데이터는 유지됩니다.</string>
     <string name="help_step">단계 %1$d/%2$d</string>
     <string name="help_title">어떻게 해야 하나요…?</string>
-    <string name="help_intro">하고 싶은 일을 선택하세요. 실제 화면을 통해 한 단계씩 안내해드리겠습니다. 언제든지 팁을 닫거나 접을 수 있습니다.</string>
-    <string name="help_show">가이드 보기</string>
+    <string name="help_guides_heading">단계별 가이드</string>
+    <string name="help_setup_hint">화면과 재생 설정을 맞춤설정하세요.</string>
+    <string name="help_show">가이드 시작</string>
+    <plurals name="help_step_count">
+        <item quantity="other">%d단계</item>
+    </plurals>
     <string name="help_collapse">설명 접기</string>
     <string name="help_expand">설명 표시</string>
     <string name="help_end">가이드 종료</string>

@@ -21,4 +21,6 @@
     <string name="friendly_access_body">Check your sign-in and try again. If access still fails, update the source from Settings → Sources.</string>
     <string name="friendly_drm_title">This content is protected</string>
     <string name="friendly_drm_body">The service could not authorize protected playback. Check your account and subscription; downloading this content may not be allowed.</string>
+    <string name="membership_title">Members only</string>
+    <string name="membership_body">This content requires a channel membership. Check that the right account is connected in Sources.</string>
 </resources>

@@ -2,8 +2,13 @@
 <resources>
     <string name="help_step">Step %1$d/%2$d</string>
     <string name="help_title">How do I…?</string>
-    <string name="help_intro">Choose what you want to do. We will guide you through the real screens, one step at a time. You can close or collapse the tip at any point.</string>
-    <string name="help_show">Show guide</string>
+    <string name="help_guides_heading">Step-by-step guides</string>
+    <string name="help_setup_hint">Personalize the look and playback settings.</string>
+    <string name="help_show">Start guide</string>
+    <plurals name="help_step_count">
+        <item quantity="other">%d steps</item>
+        <item quantity="one">%d step</item>
+    </plurals>
     <string name="help_collapse">Collapse explanation</string>
     <string name="help_expand">Show explanation</string>
     <string name="help_end">Exit guide</string>
@@ -14,7 +19,7 @@
     <string name="help_music">Find music</string>
     <string name="help_music_body">Search for a song or artist in your enabled sources and choose what to play.</string>
     <string name="help_random">Play music in random order</string>
-    <string name="help_random_body">Shuffle a local playlist. You need at least one playlist; if you do not have one yet, use the playlist creation guide first.</string>
+    <string name="help_random_body">Choose a playlist with at least two items and play them in random order without changing the saved playlist.</string>
     <string name="help_album">Find an artist’s album</string>
     <string name="help_album_body">Albums are often available as playlists. Learn how to search for them and open their tracks; results depend on the enabled sources.</string>
     <string name="help_download">Download a video or song</string>
@@ -26,7 +31,7 @@
     <string name="help_add_playlist">In the video menu, tap Add to playlist. Then tap Next to create your own.</string>
     <string name="help_name_playlist">Tap New playlist if shown, enter a name and press Create. The video will be added. Find it in Library → Playlists, and repeat Add to playlist to add more songs.</string>
     <string name="help_find_music">Enter a song title or artist and press Search on the keyboard. If there are no results, check your connection. To enable a platform, open Prefs → Sources.</string>
-    <string name="help_play_result">Tap the result you want to hear to open the player. If you are on another results tab, choose Videos.</string>
+    <string name="help_play_result">In the Videos tab, tap the thumbnail or title of a result to open the player.</string>
     <string name="help_music_playing">Control the music from the player. Pause it or drag the player down to keep browsing while listening. Return to Search to choose something else.</string>
     <string name="help_choose_playlist">Open the playlist you want to hear. If the list is empty, exit this guide and use Create my own playlist first.</string>
     <string name="help_shuffle_playlist">Enable the crossed-arrows button. When highlighted, the playlist plays in random order. Then tap Next.</string>

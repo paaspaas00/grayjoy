@@ -5,11 +5,14 @@
     <string name="audio_heading">Audio</string>
     <string name="recognition_silent">Non sento nulla. Controlla il microfono o avvicinati alla musica.</string>
     <string name="library_recent_playlists">Riprodotte di recente</string>
+    <string name="recognized_songs">Brani riconosciuti</string>
+    <string name="recognized_empty">Non hai ancora riconosciuto nessun brano</string>
+    <string name="opening_skip_ads">Saltando la pubblicità…</string>
     <string-array name="opening_messages">
-        <item>Preparo la riproduzione…</item>
-        <item>Caricamento video…</item>
-        <item>Controllo il flusso…</item>
-        <item>Preparo il player…</item>
-        <item>Ancora un momento…</item>
+        <item>Scelgo la qualità migliore…</item>
+        <item>Carico i primi fotogrammi…</item>
+        <item>Preparo l’audio…</item>
+        <item>Avvio la riproduzione…</item>
+        <item>Mi collego alla sorgente…</item>
     </string-array>
 </resources>

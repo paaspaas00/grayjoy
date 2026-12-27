@@ -25,6 +25,7 @@ internal fun PreferenceIntroduction(page: PreferencePage, active: Boolean) {
 @Composable
 internal fun ChoiceIntroduction(option: PreferenceChoice, description: String?) {
     val hint = when (option) {
+        PreferenceChoice.SponsorBlock -> R.string.sponsorblock_description
         PreferenceChoice.Theme -> R.string.setup_theme_body
         PreferenceChoice.Language -> R.string.app_language
         PreferenceChoice.Speed -> R.string.pref_hint_speed

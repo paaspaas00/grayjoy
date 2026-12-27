@@ -149,7 +149,6 @@ fun SubscriptionsScreen(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var isManaging by rememberSaveable { mutableStateOf(false) }
-    var videoSelectionMode by rememberSaveable { mutableStateOf(false) }
     var selectedUploadChannelId by rememberSaveable { mutableStateOf<String?>(null) }
     var showUploadChannelFilter by rememberSaveable { mutableStateOf(false) }
     var manageQuery by rememberSaveable { mutableStateOf("") }
@@ -160,6 +159,7 @@ fun SubscriptionsScreen(
     var showRemoveConfirmation by rememberSaveable { mutableStateOf(false) }
     val selectedChannelIds = remember { mutableStateListOf<String>() }
     val selectedVideoIds = remember { mutableStateListOf<String>() }
+    val videoSelectionMode = selectedVideoIds.isNotEmpty()
     val followedChannels = remember(channels, followedCreatorIds) {
         channels.filter { it.id in followedCreatorIds }
     }
@@ -190,8 +190,10 @@ fun SubscriptionsScreen(
         )
     }
 
+    LaunchedEffect(visibleUploadVideos) {
+        if (selectedVideoIds.isNotEmpty()) selectedVideoIds.retainAll(visibleUploadVideos.mapTo(hashSetOf()) { it.id })
+    }
     fun leaveVideoSelectionMode() {
-        videoSelectionMode = false
         selectedVideoIds.clear()
     }
 
@@ -223,6 +225,7 @@ fun SubscriptionsScreen(
         }
         if (sourceOptions.none { it.id == manageSourceId }) manageSourceId = null
         selectedChannelIds.retainAll(followedChannels.mapTo(mutableSetOf(), ChannelUiModel::id))
+        if (selectedChannelIds.isEmpty()) showRemoveConfirmation = false
     }
     DisposableEffect(Unit) {
         onDispose {
@@ -235,7 +238,10 @@ fun SubscriptionsScreen(
     }
     PageBackHandler(enabled = !isManaging && videoSelectionMode) { leaveVideoSelectionMode() }
 
-    if (isManaging) {
+    androidx.compose.animation.AnimatedContent(isManaging, modifier = Modifier.fillMaxSize(),
+        transitionSpec = { com.futo.platformplayer.compose.ui.panelTransition(if (targetState) 1 else -1) },
+        label = "manage-subscriptions") { managing ->
+    if (managing) {
         ManageSubscriptionsPane(
             channels = managedChannels,
             allFollowedChannels = followedChannels,
@@ -387,7 +393,6 @@ fun SubscriptionsScreen(
                             }
                         },
                         onLongClick = {
-                            videoSelectionMode = true
                             if (video.id !in selectedVideoIds) selectedVideoIds.add(video.id)
                         },
                     )
@@ -435,6 +440,8 @@ fun SubscriptionsScreen(
         }
     }
 
+    }
+
     if (showUploadChannelFilter) {
         UploadChannelFilterDialog(
             channels = followedChannels,
@@ -458,7 +465,7 @@ fun SubscriptionsScreen(
             },
         )
     }
-    if (showRemoveConfirmation) {
+    if (showRemoveConfirmation && selectedChannelIds.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { showRemoveConfirmation = false },
             title = { Text(stringResource(R.string.remove_subscriptions_title)) },

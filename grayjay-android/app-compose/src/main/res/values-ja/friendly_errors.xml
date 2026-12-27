@@ -21,4 +21,6 @@
     <string name="friendly_access_body">ログインを確認して再試行してください。解決しない場合は設定 → ソースで更新してください。</string>
     <string name="friendly_drm_title">このコンテンツは保護されています</string>
     <string name="friendly_drm_body">サービスが保護された再生を許可しませんでした。アカウントと契約を確認してください。ダウンロードは許可されていない場合があります。</string>
+    <string name="membership_title">メンバー限定</string>
+    <string name="membership_body">このコンテンツにはチャンネルのメンバーシップが必要です。ソースでアカウントを確認してください。</string>
 </resources>

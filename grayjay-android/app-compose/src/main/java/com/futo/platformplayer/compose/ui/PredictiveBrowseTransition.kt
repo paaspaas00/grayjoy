@@ -37,10 +37,19 @@ internal fun PredictiveBrowseTransition(
     progress: State<Float>,
     fromRight: Boolean,
     modifier: Modifier = Modifier,
+    scrub: BarMotion? = null,
     content: @Composable (BrowsePage, Boolean) -> Unit,
 ) {
     val target = previous?.takeIf { it.key != current.key }
-    val pages = if (target == null) listOf(current) else listOf(target, current)
+    // Never unmount the origin while dragging. Only a deliberate pause mounts a
+    // real preview, with the same key that it will own after the gesture commits.
+    var parked by remember { mutableStateOf<GrayjayDestination?>(null) }
+    val peek = if (target == null) parked?.takeIf { scrub?.preview != null && it.name != current.route.destination } else null
+    val pages = when {
+        target != null -> listOf(target, current)
+        peek != null -> listOf(current, BrowsePage(BrowseRoute(peek.name, libraryFilter = current.route.libraryFilter)))
+        else -> listOf(current)
+    }
     Box(modifier.clipToBounds()) {
         for (page in pages) key(page.key) {
             val preview = page.key != current.key
@@ -48,11 +57,12 @@ internal fun PredictiveBrowseTransition(
             Box(Modifier.fillMaxSize().graphicsLayer {
                 val p = if (target == null) 0f else progress.value.coerceIn(0f, 1f)
                 val direction = if (fromRight) -1f else 1f
-                translationX = size.width * direction * if (preview) -.06f * (1f - p) else .22f * p
+                // Edge-back has parallax; a parked navbar preview covers the entire viewport.
+                translationX = if (target == null) 0f else size.width * direction * if (preview) -.12f * (1f - p) else .32f * p
                 // Keep the departing page opaque while tracking the finger. Fading both sets
                 // of text during the whole gesture makes them overlap and look like a ghost.
-                alpha = if (preview) .85f + .15f * p else 1f - ((p - .65f) / .35f).coerceIn(0f, 1f)
-                scaleX = if (preview) .98f + .02f * p else 1f - .08f * p
+                alpha = if (target == null) 1f else if (preview) .76f + .24f * p else 1f - ((p - .72f) / .28f).coerceIn(0f, 1f)
+                scaleX = if (target == null) 1f else if (preview) .96f + .04f * p else 1f - .06f * p
                 scaleY = scaleX
                 if (!preview && p > 0f) {
                     shape = RoundedCornerShape(24.dp * p)
@@ -68,7 +78,8 @@ internal fun PredictiveBrowseTransition(
                     LocalPageBackEnabled provides (!preview && target == null)) { content(page, preview) }
             }
         }
-        if (target != null) Box(Modifier.fillMaxSize().pointerInput(Unit) {
+        NavigationScrubOverlay(scrub, peek) { parked = it }
+        if (target != null || peek != null) Box(Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
         })
     }

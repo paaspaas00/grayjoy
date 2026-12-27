@@ -12,7 +12,9 @@ class DevicePerformanceTest {
         assertFalse(isConstrainedDevice(false, 384, false, 7_500_000_000, 36))
         assertFalse(isConstrainedDevice(false, 256, false, 5_500_000_000, 34))
         assertFalse(useSmallPhoneTypography(false, 411, 1f))
-        assertFalse(useSmallPhoneTypography(false, 360, 1f))
+        assertTrue(useSmallPhoneTypography(false, 360, 1f))
+        assertTrue(useSmallPhoneTypography(false, 400, 1f))
+        assertFalse(useSmallPhoneTypography(false, 360, 1.3f))
     }
     @Test fun accessibilityFontScalingIsNeverCancelledAndTabletsKeepTheirLayout() {
         assertTrue(useSmallPhoneTypography(true, 360, 1f))

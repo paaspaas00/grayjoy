@@ -77,8 +77,13 @@
     <string name="setup_import_files_body">Choisissez un fichier de sauvegarde Grayjay ou NewPipe. Vous pourrez vérifier ce qu’il faut importer avant de confirmer. Les données locales existantes sont conservées.</string>
     <string name="help_step">Étape %1$d/%2$d</string>
     <string name="help_title">Comment puis-je… ?</string>
-    <string name="help_intro">Choisissez ce que vous voulez faire. Nous vous guiderons à travers les écrans réels, une étape à la fois. Vous pouvez fermer ou réduire la pointe à tout moment.</string>
-    <string name="help_show">Afficher le guide</string>
+    <string name="help_guides_heading">Guides pas à pas</string>
+    <string name="help_setup_hint">Personnalisez l’apparence et la lecture.</string>
+    <string name="help_show">Démarrer le guide</string>
+    <plurals name="help_step_count">
+        <item quantity="other">%d étapes</item>
+        <item quantity="one">%d étape</item>
+    </plurals>
     <string name="help_collapse">Réduire l\'explication</string>
     <string name="help_expand">Afficher l\'explication</string>
     <string name="help_end">Guide de sortie</string>

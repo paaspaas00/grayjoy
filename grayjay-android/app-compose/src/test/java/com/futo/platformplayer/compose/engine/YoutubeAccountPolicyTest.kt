@@ -22,8 +22,9 @@ class YoutubeAccountPolicyTest {
         assertTrue(canShareYoutubePlaybackAccount(youtube.copy(name = "Music", sourceId = ""), spotify, spotifyOnly = true))
     }
     @Test fun loginChallengeDetectionHandlesFallbackCausesAndDoesNotMaskNetworkErrors() {
-        assertTrue(isYoutubeLoginChallenge(IllegalStateException("Both failed", RuntimeException("LOGIN_REQUIRED"))))
-        assertTrue(isYoutubeLoginChallenge(Exception("failed").apply { addSuppressed(Exception("Sign in to confirm you are not a bot")) }))
-        assertFalse(isYoutubeLoginChallenge(java.io.IOException("Connection timed out")))
+        fun kind(error: Throwable) = com.futo.platformplayer.compose.errors.classifyBackendFailure(error, "youtube").name
+        assertEquals("YoutubeCheck", kind(IllegalStateException("Both failed", RuntimeException("LOGIN_REQUIRED"))))
+        assertEquals("YoutubeCheck", kind(Exception("failed").apply { addSuppressed(Exception("Sign in to confirm you are not a bot")) }))
+        assertEquals("Timeout", kind(java.io.IOException("Connection timed out")))
     }
 }

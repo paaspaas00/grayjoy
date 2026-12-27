@@ -21,4 +21,6 @@
     <string name="friendly_access_body">Controlla il login e riprova. Se l’accesso continua a fallire, aggiorna la sorgente da Prefs → Sorgenti.</string>
     <string name="friendly_drm_title">Questo contenuto è protetto</string>
     <string name="friendly_drm_body">Il servizio non ha autorizzato la riproduzione protetta. Verifica account e abbonamento; il download potrebbe non essere consentito.</string>
+    <string name="membership_title">Solo per gli abbonati</string>
+    <string name="membership_body">Per guardare questo contenuto serve un abbonamento al canale. Controlla in Sorgenti che sia collegato l’account giusto.</string>
 </resources>

@@ -21,4 +21,6 @@
     <string name="friendly_access_body">Confira seu login e tente novamente. Se continuar falhando, atualize a fonte em Configurações → Fontes.</string>
     <string name="friendly_drm_title">Este conteúdo é protegido</string>
     <string name="friendly_drm_body">O serviço não autorizou a reprodução protegida. Verifique conta e assinatura; o download pode não ser permitido.</string>
+    <string name="membership_title">Só para membros</string>
+    <string name="membership_body">É preciso ser membro do canal. Confira em Fontes se a conta certa está conectada.</string>
 </resources>

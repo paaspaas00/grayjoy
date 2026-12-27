@@ -21,4 +21,6 @@
     <string name="friendly_access_body">Prüfe die Anmeldung und versuche es erneut. Aktualisiere bei weiteren Problemen die Quelle unter Einstellungen → Quellen.</string>
     <string name="friendly_drm_title">Dieser Inhalt ist geschützt</string>
     <string name="friendly_drm_body">Der Dienst konnte die geschützte Wiedergabe nicht erlauben. Prüfe Konto und Abonnement. Downloads sind möglicherweise nicht erlaubt.</string>
+    <string name="membership_title">Nur für Mitglieder</string>
+    <string name="membership_body">Für diesen Inhalt ist eine Kanalmitgliedschaft erforderlich. Prüfe unter Quellen, ob das richtige Konto verbunden ist.</string>
 </resources>

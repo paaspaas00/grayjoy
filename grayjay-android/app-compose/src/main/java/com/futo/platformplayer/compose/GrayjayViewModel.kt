@@ -3581,7 +3581,7 @@ class GrayjayViewModel(application: Application) : AndroidViewModel(application)
                     return@launch
                 }
                 val kind = classifyBackendFailure(error, video.sourceId)
-                val permanentlyUnavailable = kind !in setOf(BackendFailureKind.YoutubeCheck, BackendFailureKind.Login,
+                val permanentlyUnavailable = kind !in setOf(BackendFailureKind.YoutubeCheck, BackendFailureKind.YoutubeSession, BackendFailureKind.Login, BackendFailureKind.Membership,
                     BackendFailureKind.Network, BackendFailureKind.Timeout, BackendFailureKind.RateLimit) && isPermanentlyUnavailableVideo(
                     error = error,
                     videoTitle = video.title,

@@ -1500,7 +1500,12 @@ internal fun PlayerSurface(
 
         OpeningStatus(openingVisibility, Modifier
             .align(Alignment.BottomCenter).fillMaxWidth().then(if (isFullscreen) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
-            .padding(bottom = if (isFullscreen && isPortraitFullscreen) 34.dp else if (isFullscreen) 10.dp else 0.dp))
+            .padding(bottom = if (isFullscreen && isPortraitFullscreen) 34.dp else if (isFullscreen) 10.dp else 0.dp),
+            skipAds = video.sourceId == "youtube" && !video.isLive &&
+                com.futo.platformplayer.compose.onboarding.LocalGuidedSetup.current.sponsorAutomatic &&
+                (sponsorBlockVideoOverride ?: sponsorBlockInheritedRule).let { rule ->
+                    rule.enabled && com.futo.platformplayer.compose.sponsorblock.SponsorBlockCategory.Sponsor in rule.categories
+                })
         if (controlsLocked && controlsVisible) {
             Surface(
                 modifier = Modifier

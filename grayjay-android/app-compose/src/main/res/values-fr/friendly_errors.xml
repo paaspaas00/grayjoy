@@ -21,4 +21,6 @@
     <string name="friendly_access_body">Vérifiez votre connexion au compte et réessayez. Si cela persiste, mettez la source à jour dans Paramètres → Sources.</string>
     <string name="friendly_drm_title">Ce contenu est protégé</string>
     <string name="friendly_drm_body">Le service n’a pas autorisé la lecture protégée. Vérifiez votre compte et votre abonnement ; le téléchargement peut être interdit.</string>
+    <string name="membership_title">Réservé aux membres</string>
+    <string name="membership_body">Ce contenu nécessite un abonnement à la chaîne. Vérifiez le compte connecté dans Sources.</string>
 </resources>

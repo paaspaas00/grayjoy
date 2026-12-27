@@ -118,8 +118,8 @@ fun PlaylistDetailScreen(
     var showReorderDialog by rememberSaveable(playlist.id) { mutableStateOf(false) }
     var showAutomaticDownloads by rememberSaveable(playlist.id) { mutableStateOf(false) }
     var confirmRemoval by rememberSaveable(playlist.id) { mutableStateOf(false) }
-    var selectionMode by rememberSaveable(playlist.id) { mutableStateOf(false) }
     val selectedVideoIds = remember(playlist.id) { mutableStateListOf<String>() }
+    val selectionMode = selectedVideoIds.isNotEmpty()
     val videosById = remember(videos) { videos.associateBy(VideoUiModel::id) }
     val playlistVideos = remember(playlist.videoIds, videosById) {
         playlist.videoIds.distinct().mapNotNull(videosById::get)
@@ -143,13 +143,12 @@ fun PlaylistDetailScreen(
     val startVideoDownload = playlistDownloadAction(videoBatchActive) { onDownloadAllAsVideo(downloadableIds) }
 
     fun leaveSelectionMode() {
-        selectionMode = false
         selectedVideoIds.clear()
     }
     PageBackHandler(enabled = selectionMode) { leaveSelectionMode() }
     LaunchedEffect(playlistVideos) {
         selectedVideoIds.retainAll(playlistVideos.mapTo(mutableSetOf(), VideoUiModel::id))
-        if (selectedVideoIds.isEmpty()) selectionMode = false
+        if (selectedVideoIds.isEmpty()) confirmRemoval = false
     }
     val listState = rememberContentListState()
 
@@ -370,7 +369,7 @@ fun PlaylistDetailScreen(
                             if (video.id in selectedVideoIds) selectedVideoIds.remove(video.id) else selectedVideoIds.add(video.id)
                             if (selectedVideoIds.isEmpty()) leaveSelectionMode()
                         } else onPlayFromHere(video.id)
-                    }, onLongClick = { selectionMode = true; if (video.id !in selectedVideoIds) selectedVideoIds.add(video.id) })
+                    }, onLongClick = { if (video.id !in selectedVideoIds) selectedVideoIds.add(video.id) })
                 else VideoCard(
                     numbered = true,
                     video = video,
@@ -390,7 +389,6 @@ fun PlaylistDetailScreen(
                         }
                     },
                     onLongClick = {
-                        selectionMode = true
                         if (video.id !in selectedVideoIds) selectedVideoIds.add(video.id)
                     },
                 )

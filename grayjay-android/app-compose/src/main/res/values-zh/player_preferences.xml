@@ -5,11 +5,14 @@
     <string name="audio_heading">音频</string>
     <string name="recognition_silent">未检测到声音。请检查麦克风或靠近音乐声源。</string>
     <string name="library_recent_playlists">最近播放</string>
+    <string name="recognized_songs">已识别的歌曲</string>
+    <string name="recognized_empty">还没有识别到歌曲</string>
+    <string name="opening_skip_ads">正在跳过广告…</string>
     <string-array name="opening_messages">
-        <item>正在准备播放…</item>
-        <item>正在加载视频…</item>
-        <item>正在检查视频流…</item>
-        <item>正在准备播放器…</item>
-        <item>请稍候…</item>
+        <item>正在选择画质…</item>
+        <item>正在加载首帧…</item>
+        <item>正在准备音频…</item>
+        <item>正在开始播放…</item>
+        <item>正在连接来源…</item>
     </string-array>
 </resources>

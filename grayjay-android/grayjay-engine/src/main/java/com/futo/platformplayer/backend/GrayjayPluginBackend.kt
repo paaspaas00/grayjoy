@@ -1022,16 +1022,14 @@ class GrayjayPluginBackend(
             enabledSources.entries.map { (sourceId, endpoint) ->
                 async {
                     runCatching {
-                        val plugin = getOrLoad(sourceId, endpoint)
-                        val filters = filtersBySource[sourceId].orEmpty()
-                        if (!plugin.enableInHome && filters.isEmpty()) return@runCatching null
-                        val pager = if (filters.isEmpty()) {
-                            plugin.getHome()
-                        } else {
-                            plugin.search("", filters = filters)
+                        readWithSession(sourceId, endpoint) { plugin ->
+                            val filters = filtersBySource[sourceId].orEmpty()
+                            if (!plugin.enableInHome && filters.isEmpty()) return@readWithSession null
+                            val pager = if (filters.isEmpty()) plugin.getHome() else plugin.search("", filters = filters)
+                            SourcePagerSession(sourceId, plugin.id, pager)
                         }
-                        SourcePagerSession(sourceId, plugin.id, pager)
                     }.onFailure { error ->
+                        if (error is kotlinx.coroutines.CancellationException) throw error
                         Log.e(TAG, "Home failed for source $sourceId (${endpoint.pluginId}).", error)
                     }
                 }
@@ -1746,14 +1744,20 @@ class GrayjayPluginBackend(
         }
         var sourceGeneration = clientEpoch.snapshot()
         val resolutionProfile = clientEpoch.current(sourceGeneration) { profileId }
-        var plugin = resolvePool.getClientPooled(
-            getOrLoad(sourceId, endpoint),
-            resolveConcurrency,
-        ) as JSClient
-        val detailsResult = runCatching { plugin.getContentDetails(contentUrl) }
+        lateinit var plugin: JSClient
+        var readingDetails = false
+        val detailsResult = runCatching {
+            readWithSession(sourceId, endpoint) { parent ->
+                plugin = resolvePool.getClientPooled(parent, resolveConcurrency) as JSClient
+                readingDetails = true
+                plugin.getContentDetails(contentUrl)
+            }
+        }
         currentCoroutineContext().ensureActive()
         clientEpoch.current(sourceGeneration) { Unit }
         val rawDetails = detailsResult.getOrElse { error ->
+            if (!readingDetails || error is CancellationException || error is SourceSessionChangedException ||
+                (error is ScriptLoginRequiredException && youtubeSessionRejected(error.message.orEmpty()))) throw error
             if (endpoint.pluginId == YOUTUBE_PLUGIN_ID) {
                 youtubeScheduledStartMs(contentUrl)?.let { startAtMs ->
                     throw GrayjayScheduledVideoException(startAtMs)
@@ -2743,8 +2747,48 @@ class GrayjayPluginBackend(
         return candidate?.takeIf { it.matches(YOUTUBE_VIDEO_ID_REGEX) }
     }
 
-    private suspend fun getOrLoad(alias: String, endpoint: PluginEndpoint): JSClient {
+    private suspend fun getOrLoad(alias: String, endpoint: PluginEndpoint): JSClient =
+        clients[alias] ?: readWithSession(alias, endpoint) { it }
+
+    // Both enable() itself and an already running plugin can report a signed-out
+    // session. Retry the original read once, never a write, and never another profile.
+    private suspend fun <T> readWithSession(alias: String, endpoint: PluginEndpoint, read: (JSClient) -> T): T {
         val generation = clientEpoch.snapshot()
+        val owner = clientEpoch.current(generation) { profileId }
+        val session = if (endpoint.pluginId == YOUTUBE_PLUGIN_ID)
+            GrayjayPluginAuthStore.session(appContext, owner, YOUTUBE_PLUGIN_ID) else null
+        var parent: JSClient? = null
+        try {
+            return read(loadClient(alias, endpoint, generation).also { parent = it })
+        } catch (error: ScriptLoginRequiredException) {
+            if (session == null || !youtubeSessionRejected(error.message.orEmpty())) throw error
+            currentCoroutineContext().ensureActive()
+            clientEpoch.current(generation) { Unit }
+            val stale = parent
+            // Another runtime may already have renewed this same login.
+            if (stale == null || stale.descriptor.getAuth() == session.auth) {
+                val renewed = YoutubeSessionRenewal.gate.refresh(owner, session,
+                    current = { GrayjayPluginAuthStore.session(appContext, owner, YOUTUBE_PLUGIN_ID) },
+                    rotate = YoutubeSessionRenewal::rotate,
+                    commit = { refreshed -> clientEpoch.current(generation) {
+                        GrayjayPluginAuthStore.saveRotation(appContext, owner, YOUTUBE_PLUGIN_ID, session, refreshed)
+                    } })
+                if (!renewed) throw error
+            }
+            currentCoroutineContext().ensureActive()
+            val removed = clientEpoch.current(generation) {
+                stale != null && clients.remove(alias, stale)
+            }
+            if (removed) runCatching { stale?.disable() }
+            val latest = GrayjayPluginAuthStore.session(appContext, owner, YOUTUBE_PLUGIN_ID)
+            if (latest == null || latest.loginId != session.loginId) throw SourceSessionChangedException()
+            val replacement = loadClient(alias, endpoint, generation)
+            if (replacement.descriptor.getAuth() != latest.auth) throw SourceSessionChangedException()
+            return read(replacement)
+        }
+    }
+
+    private suspend fun loadClient(alias: String, endpoint: PluginEndpoint, generation: Long): JSClient {
         NativeHttpRuntime.ensureInitialized(appContext)
         clientEpoch.current(generation) { clients[alias] }?.let { return it }
         return loadMutex.withLock {

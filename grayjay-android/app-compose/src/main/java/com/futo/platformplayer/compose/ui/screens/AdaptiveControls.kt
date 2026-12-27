@@ -20,7 +20,8 @@ import androidx.compose.ui.unit.sp
 import com.futo.platformplayer.compose.rememberDevicePerformanceProfile
 
 @Composable
-internal fun compactControls(): Boolean = rememberDevicePerformanceProfile().isLowEnd &&
+internal fun compactControls(): Boolean = (rememberDevicePerformanceProfile().isLowEnd ||
+    LocalConfiguration.current.screenWidthDp <= 400) &&
     LocalConfiguration.current.smallestScreenWidthDp < 600 && LocalDensity.current.fontScale < 1.25f
 
 /** Reserve a comfortable touch slot without crushing controls with an explicit caller height. */

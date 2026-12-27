@@ -77,8 +77,16 @@
     <string name="setup_import_files_body">اختر ملف النسخ الاحتياطي Grayjay أو NewPipe. ستتمكن من مراجعة ما تريد استيراده قبل التأكيد. يتم الاحتفاظ بالبيانات المحلية الموجودة.</string>
     <string name="help_step">الخطوة %1$d/%2$d</string>
     <string name="help_title">كيف...؟</string>
-    <string name="help_intro">اختر ما تريد القيام به. سنرشدك عبر الشاشات الحقيقية، خطوة بخطوة. يمكنك إغلاق الطرف أو طيه في أي وقت.</string>
-    <string name="help_show">عرض الدليل</string>
+    <string name="help_guides_heading">أدلة خطوة بخطوة</string>
+    <string name="help_setup_hint">خصّص المظهر وإعدادات التشغيل.</string>
+    <string name="help_show">ابدأ الدليل</string>
+    <plurals name="help_step_count">
+        <item quantity="other">%d خطوة</item>
+        <item quantity="one">خطوة واحدة</item>
+        <item quantity="few">%d خطوات</item>
+        <item quantity="many">%d خطوة</item>
+        <item quantity="two">خطوتان</item>
+    </plurals>
     <string name="help_collapse">طي التوضيح</string>
     <string name="help_expand">أظهر الشرح</string>
     <string name="help_end">إنهاء الدليل</string>

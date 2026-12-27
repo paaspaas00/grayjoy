@@ -11,6 +11,8 @@ import com.futo.platformplayer.compose.engine.isPendingLiveFailure
 internal enum class BackendFailureKind(val title: Int, val body: Int, val needsAction: Boolean = false) {
     Upcoming(R.string.video_scheduled_title, R.string.live_not_started_message),
     YoutubeCheck(R.string.friendly_youtube_title, R.string.friendly_youtube_body, true),
+    YoutubeSession(R.string.friendly_login_title, R.string.youtube_login_verification_required, true),
+    Membership(R.string.membership_title, R.string.membership_body, true),
     Login(R.string.friendly_login_title, R.string.friendly_login_body, true),
     Network(R.string.friendly_network_title, R.string.friendly_network_body),
     Timeout(R.string.friendly_timeout_title, R.string.friendly_timeout_body),
@@ -39,15 +41,21 @@ internal fun failureChain(error: Throwable): List<Throwable> {
 }
 
 internal fun classifyBackendFailure(error: Throwable, source: String = ""): BackendFailureKind {
-    val chain = failureChain(error)
+    val failures = failureChain(error)
+    val signedIn = failures.filterIsInstance<com.futo.platformplayer.compose.engine.YoutubePlaybackFailure>()
+        .firstOrNull()?.signedInFailure
+    val chain = if (signedIn != null) failureChain(signedIn) else failures
     val details = chain.joinToString(" ") { it.javaClass.name + " " + runCatching { it.message }.getOrNull().orEmpty().take(4096) }.lowercase(Locale.ROOT)
     val codes = chain.mapNotNull { (it as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode }.toSet() +
         Regex("(?:http|response\\s*code|status(?:[_ ]?code)?|code)\\s*[:=]?\\s*([45][0-9]{2})\\b").findAll(details).map { it.groupValues[1].toInt() }.toSet()
-    val youtube = source.equals("youtube", true) || "youtube" in details
+    val youtube = signedIn != null || source.equals("youtube", true) || "youtube" in details
     val challenge = listOf("not a bot", "bot check", "botcheck", "login_required", "captcha", "confirm you", "conferma di non", "verificare di nuovo", "nuova verifica").any(details::contains)
     return when {
         error.isPendingLiveFailure() -> BackendFailureKind.Upcoming
         listOf("enospc", "no space left", "insufficientstorage", "not enough free storage").any(details::contains) -> BackendFailureKind.Storage
+        listOf("members-only", "only available for members of", "join this channel to get access", "solo per gli abbonati").any(details::contains) -> BackendFailureKind.Membership
+        "failed to browse [500]" in details -> BackendFailureKind.Source
+        com.futo.platformplayer.backend.youtubeSessionRejected(details) -> BackendFailureKind.YoutubeSession
         youtube && challenge -> BackendFailureKind.YoutubeCheck
         429 in codes || "rate limit" in details || "too many requests" in details -> BackendFailureKind.RateLimit
         listOf("georestrict", "not available in your country", "not available in your region", "geo-block").any(details::contains) -> BackendFailureKind.Region

@@ -10,19 +10,6 @@ import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicLong
 
-internal fun isYoutubeLoginChallenge(error: Throwable): Boolean {
-    val pending = java.util.ArrayDeque<Throwable>().apply { add(error) }
-    val seen = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Throwable, Boolean>())
-    while (pending.isNotEmpty() && seen.size < 12) {
-        val current = pending.removeFirst()
-        if (!seen.add(current)) continue
-        val message = current.message.orEmpty().take(4096).lowercase(java.util.Locale.ROOT)
-        if (message.contains("login_required") || message.contains("login required") || message.contains("not a bot")) return true
-        current.cause?.let(pending::add)
-        current.suppressed.take(4).forEach(pending::add)
-    }
-    return false
-}
 
 /** A separate credentialed runtime keeps a linked session out of the consumer's other plugins. */
 internal class AuthenticatedYoutubePlayback(

@@ -5,11 +5,14 @@
     <string name="audio_heading">الصوت</string>
     <string name="recognition_silent">لم يتم رصد صوت. تحقق من الميكروفون أو اقترب من الموسيقى.</string>
     <string name="library_recent_playlists">شُغّلت مؤخرًا</string>
+    <string name="recognized_songs">الأغاني التي تم التعرف عليها</string>
+    <string name="recognized_empty">لم يتم التعرف على أي أغنية بعد</string>
+    <string name="opening_skip_ads">تخطي الإعلانات…</string>
     <string-array name="opening_messages">
-        <item>جارٍ تحضير التشغيل…</item>
-        <item>جارٍ تحميل الفيديو…</item>
-        <item>جارٍ فحص البث…</item>
-        <item>جارٍ تجهيز المشغّل…</item>
-        <item>لحظة أخرى…</item>
+        <item>اختيار الجودة…</item>
+        <item>تحميل الإطارات الأولى…</item>
+        <item>تجهيز الصوت…</item>
+        <item>بدء التشغيل…</item>
+        <item>الاتصال بالمصدر…</item>
     </string-array>
 </resources>

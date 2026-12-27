@@ -21,8 +21,12 @@ internal class YoutubePlaybackAccounts(context: Context) {
     private val preferences = app.getSharedPreferences("youtube_playback_account_links", Context.MODE_PRIVATE)
     private val profiles by lazy { ProfileRepository(app) }
 
-    class Session(val consumer: String, val owner: String, val auth: SourceAuth) {
-        fun sameAs(other: Session?): Boolean = other != null && consumer == other.consumer && owner == other.owner && auth == other.auth
+    class Session(val consumer: String, val owner: String, private val stored: GrayjayPluginAuthStore.Session) {
+        val auth: SourceAuth get() = stored.auth
+        // A server-side rotation updates cookies within one login. A manual sign-in
+        // (including to the same account) always creates a different loginId.
+        fun sameAs(other: Session?): Boolean = other != null && consumer == other.consumer &&
+            owner == other.owner && stored.loginId == other.stored.loginId
         override fun toString(): String = "YouTube playback session (redacted)"
     }
 
@@ -47,11 +51,11 @@ internal class YoutubePlaybackAccounts(context: Context) {
         val visible = profiles.profiles()
         val current = visible.firstOrNull { it.id == consumer } ?: return null
         if (GrayjayPreferences(app, consumer).privateSessionEnabled) return null
-        val owner = linkedProfile(consumer) ?: return GrayjayPluginAuthStore.load(app, consumer, YOUTUBE_ACCOUNT_PLUGIN_ID)
+        val owner = linkedProfile(consumer) ?: return GrayjayPluginAuthStore.session(app, consumer, YOUTUBE_ACCOUNT_PLUGIN_ID)
             ?.let { Session(consumer, consumer, it) }
         val spotifyOnly = SharedPreferencesSourceRepository(app, consumer).storedEnabledSourceIds() == setOf("spotify")
         if (!canShareYoutubePlaybackAccount(current, visible.firstOrNull { it.id == owner }, spotifyOnly) ||
             GrayjayPreferences(app, owner).privateSessionEnabled) return null
-        return GrayjayPluginAuthStore.load(app, owner, YOUTUBE_ACCOUNT_PLUGIN_ID)?.let { Session(consumer, owner, it) }
+        return GrayjayPluginAuthStore.session(app, owner, YOUTUBE_ACCOUNT_PLUGIN_ID)?.let { Session(consumer, owner, it) }
     }
 }

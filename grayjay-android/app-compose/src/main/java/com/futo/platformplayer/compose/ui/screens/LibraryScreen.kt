@@ -236,7 +236,6 @@ internal fun LibraryScreen(
                 AdaptiveSwitch(groupHistoryByPlaylist, onCheckedChange = null)
             }
         } }, confirmButton = { TextButton(onClick = { showHistoryGrouping = false }) { Text(stringResource(R.string.ok)) } })
-    var selectionMode by rememberSaveable { mutableStateOf(false) }
     var confirmRemoval by rememberSaveable { mutableStateOf(false) }
     var showExportSheet by rememberSaveable { mutableStateOf(false) }
     var pendingExportMediaType by rememberSaveable { mutableStateOf<DownloadMediaType?>(null) }
@@ -283,9 +282,11 @@ internal fun LibraryScreen(
         confirmButton = { TextButton(onClick = { unavailableHistoryPlaylist = false }) { Text(stringResource(R.string.ok)) } },
     )
     var focusedSearchFilter by remember { mutableStateOf<LibraryFilter?>(null) }
-    val selectedVideoIds = remember { mutableStateListOf<String>() }
+    val selectedVideoIds = remember(selectedFilter) { mutableStateListOf<String>() }
     val selectedHistoryVideoIds = selectedVideoIds.toHashSet()
-    val selectedPlaylistIds = remember { mutableStateListOf<String>() }
+    val selectedPlaylistIds = remember(selectedFilter) { mutableStateListOf<String>() }
+    val selectionMode = if (selectedFilter == LibraryFilter.Playlists) selectedPlaylistIds.isNotEmpty()
+        else selectedVideoIds.isNotEmpty()
     val filters = LibraryFilter.entries
     val pagerState = rememberPagerState(
         initialPage = filters.indexOf(selectedFilter).coerceAtLeast(0),
@@ -327,8 +328,18 @@ internal fun LibraryScreen(
             .toList()
     }
 
+    LaunchedEffect(playlists, videos, downloadVideos, selectedFilter) {
+        if (selectedPlaylistIds.isNotEmpty()) selectedPlaylistIds.retainAll(playlists.mapTo(hashSetOf()) { it.id })
+        if (selectedVideoIds.isNotEmpty()) {
+            val available = if (selectedFilter == LibraryFilter.Downloads) downloadVideos else videosForLibraryFilter(videos, selectedFilter)
+            selectedVideoIds.retainAll(available.mapTo(hashSetOf()) { it.id })
+        }
+    }
+    LaunchedEffect(selectionMode) {
+        if (!selectionMode) { confirmRemoval = false; showExportSheet = false }
+    }
+
     fun leaveSelectionMode() {
-        selectionMode = false
         selectedVideoIds.clear()
         selectedPlaylistIds.clear()
     }
@@ -418,7 +429,7 @@ internal fun LibraryScreen(
         val highlight = rememberTabHighlight()
         LazyRow(
             state = filterListState,
-            modifier = highlight.strip(Modifier.fillMaxWidth().testTag("library-filter-strip")),
+            modifier = highlight.strip(Modifier.fillMaxWidth().testTag("library-filter-strip"), pagerState, filters),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 horizontal = 16.dp,
                 vertical = 10.dp,
@@ -705,7 +716,6 @@ internal fun LibraryScreen(
                             }
                         },
                         onLongClick = {
-                            selectionMode = true
                             if (playlist.id !in selectedPlaylistIds) {
                                 selectedPlaylistIds.add(playlist.id)
                             }
@@ -739,7 +749,6 @@ internal fun LibraryScreen(
                         },
                         onLongClick = {
                             if (pageFilter != LibraryFilter.WatchLater) {
-                                selectionMode = true
                                 val selected = selectedVideoIds.toHashSet()
                                 selectedVideoIds.addAll(entry.videos.map(VideoUiModel::id).filterNot(selected::contains))
                             }
@@ -812,7 +821,6 @@ internal fun LibraryScreen(
                     },
                     onLongClick = {
                         if (pageFilter in setOf(LibraryFilter.History, LibraryFilter.Downloads)) {
-                            selectionMode = true
                             if (video.id !in selectedVideoIds) selectedVideoIds.add(video.id)
                         } else {
                             onVideoLongClick(video)

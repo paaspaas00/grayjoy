@@ -5,11 +5,14 @@
     <string name="audio_heading">Audio</string>
     <string name="recognition_silent">Kein Ton erkannt. Prüfe das Mikrofon oder gehe näher zur Musik.</string>
     <string name="library_recent_playlists">Zuletzt abgespielt</string>
+    <string name="recognized_songs">Erkannte Titel</string>
+    <string name="recognized_empty">Noch keine Titel erkannt</string>
+    <string name="opening_skip_ads">Werbung wird übersprungen…</string>
     <string-array name="opening_messages">
-        <item>Wiedergabe wird vorbereitet…</item>
-        <item>Video wird geladen…</item>
-        <item>Stream wird geprüft…</item>
-        <item>Player wird vorbereitet…</item>
-        <item>Einen Moment noch…</item>
+        <item>Beste Qualität wird gewählt…</item>
+        <item>Erste Bilder werden geladen…</item>
+        <item>Ton wird vorbereitet…</item>
+        <item>Wiedergabe startet…</item>
+        <item>Verbindung zur Quelle…</item>
     </string-array>
 </resources>

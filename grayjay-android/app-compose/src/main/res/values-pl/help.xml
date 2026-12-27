@@ -1,8 +1,15 @@
 <resources>
     <string name="help_step">Krok %1$d/%2$d</string>
     <string name="help_title">Jak mogę…?</string>
-    <string name="help_intro">Wybierz, co chcesz zrobić. Poprowadzimy Cię przez rzeczywiste ekrany, krok po kroku. W każdej chwili możesz zamknąć lub zwinąć wskazówkę.</string>
-    <string name="help_show">Pokaż przewodnik</string>
+    <string name="help_guides_heading">Przewodniki krok po kroku</string>
+    <string name="help_setup_hint">Dostosuj wygląd i odtwarzanie.</string>
+    <string name="help_show">Rozpocznij</string>
+    <plurals name="help_step_count">
+        <item quantity="other">%d kroku</item>
+        <item quantity="one">%d krok</item>
+        <item quantity="few">%d kroki</item>
+        <item quantity="many">%d kroków</item>
+    </plurals>
     <string name="help_collapse">Zwiń objaśnienie</string>
     <string name="help_expand">Pokaż objaśnienie</string>
     <string name="help_end">Zakończ przewodnik</string>

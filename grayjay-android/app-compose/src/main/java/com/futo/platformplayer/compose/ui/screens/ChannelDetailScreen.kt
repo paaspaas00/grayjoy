@@ -394,6 +394,7 @@ fun ChannelDetailScreen(
     val minimumRowHeight = minOf(84.dp,
         (videoCardThumbnailWidth(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp,
             compactLayout || performance.compactContent) * 9f / 16f + if (compactLayout || performance.compactContent) 12f else 20f).dp)
+    val panelMotion = com.futo.platformplayer.compose.ui.resultPanelMotion(detail.selectedTab.ordinal)
     val resultCount = if (detail.selectedTab.isPlaylistTab) visiblePlaylists.size else visibleVideos.size
     val boundedResults = detail.isLoading || (detail.isSearching && visibleVideos.isEmpty()) ||
         resultCount * minimumRowHeight.value < maxHeight.value
@@ -640,7 +641,7 @@ fun ChannelDetailScreen(
 
         if (detail.isLoading || playlistSearchPending || (detail.isSearching && !detail.selectedTab.isPlaylistTab && visibleVideos.isEmpty())) {
             item {
-                Box(Modifier.testTag("channel-loading")) {
+                Box(panelMotion.testTag("channel-loading")) {
                     if (detail.selectedTab.isPlaylistTab) {
                         SuggestionListSkeleton(count = 4)
                     } else {
@@ -654,9 +655,9 @@ fun ChannelDetailScreen(
                 key = PlaylistUiModel::id,
                 contentType = { "playlist" },
             ) { playlist ->
-                PlaylistRow(playlist = playlist, onClick = { onPlaylistClick(playlist) },
+                Box(panelMotion) { PlaylistRow(playlist = playlist, onClick = { onPlaylistClick(playlist) },
                     shuffled = playlist.id in shuffledPlaylistIds,
-                    onShuffleChange = { onPlaylistShuffleChange(playlist.id, it) })
+                    onShuffleChange = { onPlaylistShuffleChange(playlist.id, it) }) }
             }
         } else {
             itemsIndexed(
@@ -664,7 +665,8 @@ fun ChannelDetailScreen(
                 key = { _, video -> video.id },
                 contentType = { _, _ -> "video" },
             ) { index, video ->
-                CompactVideoCard(
+                Box(panelMotion) { CompactVideoCard(
+                    animateEntrance = false,
                     video = video,
                     index = index,
                     selected = video.id in selectedVideoIds,
@@ -676,7 +678,7 @@ fun ChannelDetailScreen(
                     onLongClick = {
                         if (video.id !in selectedVideoIds) selectedVideoIds = selectedVideoIds + video.id
                     },
-                )
+                ) }
             }
         }
 
@@ -701,6 +703,7 @@ fun ChannelDetailScreen(
                     if (query.isBlank()) stringResource(R.string.source_returned_no_content)
                     else if (detail.selectedTab.isPlaylistTab) stringResource(R.string.no_playlists_found)
                     else stringResource(R.string.no_channel_videos_match, query.trim()),
+                    modifier = panelMotion,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

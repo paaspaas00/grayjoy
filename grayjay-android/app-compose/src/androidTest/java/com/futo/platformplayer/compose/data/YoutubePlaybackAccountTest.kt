@@ -8,6 +8,7 @@ import com.futo.platformplayer.api.media.platforms.js.SourceAuth
 import com.futo.platformplayer.api.media.platforms.js.internal.JSHttpClient
 import com.futo.platformplayer.backend.GrayjayPluginAuthStore
 import com.futo.platformplayer.backend.GrayjayPluginBackend
+import com.futo.platformplayer.backend.YoutubeSessionRenewal
 import com.futo.platformplayer.compose.GrayjayPreferences
 import com.futo.platformplayer.compose.engine.AuthenticatedYoutubePlayback
 import kotlinx.coroutines.*
@@ -58,6 +59,35 @@ class YoutubePlaybackAccountTest {
         assertNull(accounts.session(spotify.id))
         accounts.link(spotify.id, null)
         assertNull(accounts.linkedProfile(spotify.id))
+    }
+
+    @Test fun renewalParsesOnlyValidYoutubeRotationCookiesOnAndroid() {
+        val initial = auth("fake-account")
+        val key = "__Secure-1PSIDTS"
+        fun response(vararg values: String) = YoutubeSessionRenewal.fromResponse(initial,
+            okhttp3.Headers.Builder().apply { values.forEach { add("Set-Cookie", it) } }.build())
+        val renewed = response("$key=new; Secure; HttpOnly; Domain=.youtube.com; Path=/",
+            "SAPISID=wrong; Secure; Domain=.youtube.com; Path=/")!!
+        assertEquals("new", renewed.cookieMap!![".youtube.com"]!![key])
+        assertEquals("fake-account", renewed.cookieMap!![".youtube.com"]!!["SAPISID"])
+        assertFalse(initial.cookieMap!![".youtube.com"]!!.containsKey(key))
+        assertNull(response("$key=wrong; Secure; Domain=.example.org; Path=/"))
+        assertNull(response("$key=wrong; Domain=.youtube.com; Path=/"))
+        assertNull(response("$key=wrong; Secure; Domain=.youtube.com; Path=/watch"))
+        assertNull(response("$key=wrong; Secure; Domain=.youtube.com; Path=/; Max-Age=0"))
+        assertNull(response("$key=wrong; Secure; Path=/"))
+    }
+
+    @Test fun explicitReloginRetiresPendingRequestsEvenWithIdenticalCookies() = fixture { context ->
+        val profile = ProfileRepository(context).activeProfileId()
+        val accounts = YoutubePlaybackAccounts(context)
+        GrayjayPluginAuthStore.save(context, profile, YOUTUBE_ACCOUNT_PLUGIN_ID, auth("same"))
+        val first = requireNotNull(accounts.session(profile))
+        assertTrue(first.sameAs(accounts.session(profile)))
+        GrayjayPluginAuthStore.save(context, profile, YOUTUBE_ACCOUNT_PLUGIN_ID, auth("same"))
+        assertFalse(first.sameAs(accounts.session(profile)))
+        GrayjayPluginAuthStore.clear(context, profile, YOUTUBE_ACCOUNT_PLUGIN_ID)
+        assertNull(accounts.session(profile))
     }
 
     @Test fun requestUsesFreshAuthorizationOnlyOnYoutubeHosts() {

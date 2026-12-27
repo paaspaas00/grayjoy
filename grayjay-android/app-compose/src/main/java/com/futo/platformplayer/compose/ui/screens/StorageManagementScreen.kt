@@ -92,6 +92,10 @@ internal fun StorageManagementScreen(
             else compareBy(StorageVideoItem::bytes),
         )
     }
+    androidx.compose.runtime.LaunchedEffect(items, selectedIds.size) {
+        if (selectedIds.isNotEmpty()) selectedIds.retainAll(items.mapTo(hashSetOf()) { it.video.id })
+        if (selectedIds.isEmpty()) { showExport = false; confirmDelete = false }
+    }
     val totalBytes = remember(items) { items.sumOf(StorageVideoItem::bytes) }
     val directoryPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),

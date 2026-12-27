@@ -133,7 +133,8 @@ class MiniplayerDismissUiTest {
                 val a = movingArt.top - art.top
                 val b = movingVideo.top - media.top
                 maxShifts.add(kotlin.math.abs(a - b))
-                val expectedAlpha = 1f - b / (24f * rule.activity.resources.displayMetrics.density)
+                val distance = (b / (72f * rule.activity.resources.displayMetrics.density)).coerceIn(0f, 1f)
+                val expectedAlpha = 1f - distance * distance
                 rule.runOnUiThread { assertEquals("Native alpha and movement share the same clock", expectedAlpha,
                     checkNotNull(nativeView).alpha, .04f) }
             }

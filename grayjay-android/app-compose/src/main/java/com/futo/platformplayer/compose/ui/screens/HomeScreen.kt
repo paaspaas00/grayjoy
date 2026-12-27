@@ -267,7 +267,7 @@ fun HomeScreen(
         Row(
             modifier = highlight.strip(Modifier
                 .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()))
+                .horizontalScroll(rememberScrollState()), pagerState, remember(feeds, browseTabs) { feeds + browseTabs.map { it.id } })
                 .padding(
                     horizontal = if (compact) 12.dp else if (performance.compactContent) 8.dp else 16.dp,
                     vertical = if (compact) 0.dp else if (performance.compactContent) 4.dp else 8.dp,

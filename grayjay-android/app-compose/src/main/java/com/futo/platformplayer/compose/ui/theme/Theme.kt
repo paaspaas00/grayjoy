@@ -76,7 +76,11 @@ fun GrayjayTheme(
     }
     val performance = LocalDevicePerformanceProfile.current ?: remember(context) { devicePerformanceProfile(context) }
 
-    CompositionLocalProvider(LocalDevicePerformanceProfile provides performance) {
+    // Layout density depends on usable dp, not the phone's RAM or the manufacturer's pixel count.
+    val layout = remember(performance, configuration.screenWidthDp) {
+        if (configuration.screenWidthDp in 1..400) performance.copy(compactContent = true) else performance
+    }
+    CompositionLocalProvider(LocalDevicePerformanceProfile provides layout) {
         MaterialTheme(
             colorScheme = colors,
             typography = if (com.futo.platformplayer.compose.useSmallPhoneTypography(performance.isLowEnd,

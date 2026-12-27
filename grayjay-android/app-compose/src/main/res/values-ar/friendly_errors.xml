@@ -21,4 +21,6 @@
     <string name="friendly_access_body">تحقق من تسجيل الدخول وأعد المحاولة. إذا استمرت المشكلة، حدّث المصدر من الإعدادات ← المصادر.</string>
     <string name="friendly_drm_title">هذا المحتوى محمي</string>
     <string name="friendly_drm_body">لم تسمح الخدمة بالتشغيل المحمي. تحقق من الحساب والاشتراك؛ قد لا يُسمح بتنزيل المحتوى.</string>
+    <string name="membership_title">للأعضاء فقط</string>
+    <string name="membership_body">يتطلب هذا المحتوى عضوية في القناة. تحقق من الحساب المتصل في المصادر.</string>
 </resources>

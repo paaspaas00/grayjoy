@@ -5,11 +5,14 @@
     <string name="audio_heading">오디오</string>
     <string name="recognition_silent">소리가 감지되지 않습니다. 마이크를 확인하거나 음악에 가까이 가세요.</string>
     <string name="library_recent_playlists">최근 재생한 항목</string>
+    <string name="recognized_songs">인식한 노래</string>
+    <string name="recognized_empty">아직 인식한 노래가 없습니다</string>
+    <string name="opening_skip_ads">광고 건너뛰는 중…</string>
     <string-array name="opening_messages">
-        <item>재생 준비 중…</item>
-        <item>동영상 불러오는 중…</item>
-        <item>스트림 확인 중…</item>
-        <item>플레이어 준비 중…</item>
-        <item>잠시만 기다려 주세요…</item>
+        <item>화질 선택 중…</item>
+        <item>첫 화면 불러오는 중…</item>
+        <item>오디오 준비 중…</item>
+        <item>재생 시작 중…</item>
+        <item>소스에 연결 중…</item>
     </string-array>
 </resources>

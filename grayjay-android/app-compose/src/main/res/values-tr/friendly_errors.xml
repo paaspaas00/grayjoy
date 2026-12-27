@@ -21,4 +21,6 @@
     <string name="friendly_access_body">Girişinizi kontrol edip tekrar deneyin. Sorun sürerse Ayarlar → Kaynaklar’dan kaynağı güncelleyin.</string>
     <string name="friendly_drm_title">Bu içerik korumalı</string>
     <string name="friendly_drm_body">Hizmet korumalı oynatmaya izin vermedi. Hesabınızı ve aboneliğinizi kontrol edin; indirme izni olmayabilir.</string>
+    <string name="membership_title">Yalnızca üyeler</string>
+    <string name="membership_body">Bu içerik kanal üyeliği gerektirir. Kaynaklarda doğru hesabın bağlı olduğunu kontrol edin.</string>
 </resources>

@@ -250,7 +250,7 @@ internal fun CompactVideoCard(
             .then(entranceModifier)
             .onGloballyPositioned { cardSource.captureCoordinates("surface", it) }
             .then(if (performance.isLowEnd) Modifier else Modifier.clip(cardShape))
-            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else containerColor ?: MaterialTheme.colorScheme.surfaceContainerLow, cardShape)
+            .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else containerColor ?: libraryCardColor(), cardShape)
             .then(if (isCurrent) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, cardShape) else Modifier)
             .combinedClickable(onClick = { if (!selectionMode) cardMotion?.arm(cardSource); onClick() }, onLongClick = onLongClick)
             .testTag("video-card-${video.id}").helpAnchor("video-card"),
@@ -710,12 +710,12 @@ internal fun PlaylistRow(
             containerColor = if (selected) {
                 MaterialTheme.colorScheme.secondaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
+                libraryCardColor()
             },
         ),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(if (compactUi()) 12.dp else 16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -764,6 +764,12 @@ internal fun PlaylistRow(
             }
         }
     }
+}
+
+@Composable
+private fun libraryCardColor(): Color {
+    val scheme = MaterialTheme.colorScheme
+    return androidx.compose.ui.graphics.lerp(scheme.surfaceContainer, scheme.onSurface, .038f)
 }
 
 internal fun playlistDisplayVideoCount(playlist: PlaylistUiModel): Int? = when {

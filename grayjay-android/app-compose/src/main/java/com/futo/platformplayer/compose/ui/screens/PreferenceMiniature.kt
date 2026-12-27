@@ -15,6 +15,12 @@ internal fun PreferenceMiniature(option: PreferenceChoice, modifier: Modifier) {
         val v = wave(t)
         dot(32f,32f,30f,haze)
         when (option) {
+            PreferenceChoice.SponsorBlock -> {
+                box(4f,29f,56f,6f,3f,sky)
+                box(24f,29f,16f,6f,3f,mint)
+                arc(32f,30f,11f,190f,160f,accent,2f)
+                dot(8f + 48f*v,32f,5f,gold,2f)
+            }
             PreferenceChoice.Theme -> {
                 dot(31f,32f,21f,gold,2.4f)
                 dot(23f+17f*v,28f,16f,ink)

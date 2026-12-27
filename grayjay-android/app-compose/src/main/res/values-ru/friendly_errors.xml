@@ -21,4 +21,6 @@
     <string name="friendly_access_body">Проверьте вход и повторите попытку. Если ошибка остаётся, обновите источник в Настройки → Источники.</string>
     <string name="friendly_drm_title">Этот контент защищён</string>
     <string name="friendly_drm_body">Сервис не разрешил защищённое воспроизведение. Проверьте аккаунт и подписку. Скачивание может быть запрещено.</string>
+    <string name="membership_title">Только для спонсоров</string>
+    <string name="membership_body">Для просмотра нужна платная подписка на канал. Проверьте аккаунт в разделе «Источники».</string>
 </resources>

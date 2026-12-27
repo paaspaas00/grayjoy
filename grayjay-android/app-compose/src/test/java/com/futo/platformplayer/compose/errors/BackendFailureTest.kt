@@ -2,11 +2,35 @@ package com.futo.platformplayer.compose.errors
 
 import com.futo.platformplayer.compose.diagnostics.*
 import org.junit.Assert.*
+import com.futo.platformplayer.compose.engine.YoutubePlaybackFailure
+import com.futo.platformplayer.compose.engine.YoutubePlaybackResolver
 import org.junit.Test
 import java.io.IOException
 import java.net.SocketTimeoutException
 
 class BackendFailureTest {
+    @Test fun signedInFailureIsNotMaskedByAnAnonymousChallengeInEitherOrder() {
+        val anonymous = IOException("LOGIN_REQUIRED: Sign in to confirm you're not a bot")
+        val engine = YoutubePlaybackResolver.Grayjay
+        val other = YoutubePlaybackResolver.NewPipe
+        for ((failure, expected) in listOf(
+            SocketTimeoutException() to BackendFailureKind.Timeout,
+            IOException("[YouTube] YouTube initialization is signed out") to BackendFailureKind.YoutubeSession,
+            IOException("HTTP 429") to BackendFailureKind.RateLimit,
+            IOException("Failed to browse [500] Login might have expired, try logging in again") to BackendFailureKind.Source
+        )) {
+            assertEquals(expected, classifyBackendFailure(YoutubePlaybackFailure(engine, other, failure, anonymous, true)))
+            assertEquals(expected, classifyBackendFailure(YoutubePlaybackFailure(other, engine, anonymous, failure, true)))
+        }
+        assertEquals(BackendFailureKind.YoutubeCheck,
+            classifyBackendFailure(YoutubePlaybackFailure(other, engine, anonymous, IOException("source"), false)))
+    }
+
+    @Test fun membershipRestrictionFromEitherResolverIsNotAPermanentDeletion() {
+        val error = IllegalStateException("Both YouTube playback engines failed")
+        error.addSuppressed(IOException("Join this channel to get access to members-only content"))
+        assertEquals(BackendFailureKind.Membership, classifyBackendFailure(error, "youtube"))
+    }
     @Test fun pendingLiveIsNotPresentedAsADeletedVideoOrBrokenSource() {
         val error = IllegalStateException("No supported stream")
         error.addSuppressed(IllegalArgumentException("LIVE_STREAM_OFFLINE: This live event will begin in a few moments"))

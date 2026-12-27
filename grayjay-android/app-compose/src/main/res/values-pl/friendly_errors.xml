@@ -21,4 +21,6 @@
     <string name="friendly_access_body">Sprawdź logowanie i spróbuj ponownie. Jeśli nadal nie działa, zaktualizuj źródło w Ustawienia → Źródła.</string>
     <string name="friendly_drm_title">Ta treść jest chroniona</string>
     <string name="friendly_drm_body">Usługa nie zezwoliła na chronione odtwarzanie. Sprawdź konto i subskrypcję. Pobieranie tej treści może być niedozwolone.</string>
+    <string name="membership_title">Tylko dla wspierających</string>
+    <string name="membership_body">Ten materiał wymaga członkostwa na kanale. Sprawdź konto połączone w Źródłach.</string>
 </resources>
